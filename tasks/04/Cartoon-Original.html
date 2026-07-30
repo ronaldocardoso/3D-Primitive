@@ -1,0 +1,308 @@
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mohan - 3D Cartoon</title>
+<style>
+  body { margin:0; overflow:hidden; background: radial-gradient(circle at 50% 20%, #fff6e8 0%, #ffd9b8 45%, #ffb58a 100%); }
+  canvas { display:block; }
+  #info {
+    position:absolute; top:16px; left:16px; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    color:#5a2a12; background:rgba(255,245,235,0.85); padding:10px 14px; border-radius:12px; backdrop-filter: blur(6px);
+    box-shadow:0 4px 18px rgba(0,0,0,0.1); user-select:none; pointer-events:none; font-size:14px; line-height:1.3;
+  }
+</style>
+<script async src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="info">Mohan • drag to orbit • click to wink 😉</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffe7cf);
+scene.fog = new THREE.FogExp2(0xffe0c2, 0.028);
+
+const camera = new THREE.PerspectiveCamera(28, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(0, 1.75, 5.4);
+
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0,1.2,0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.4;
+controls.minDistance = 3.2;
+controls.maxDistance = 8;
+controls.maxPolarAngle = Math.PI/2.05;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.72, 0.55, 0.82);
+composer.addPass(bloom);
+
+// Lights - Pixar warm
+const hemi = new THREE.HemisphereLight(0xfff2e0, 0x6b3f22, 0.75);
+scene.add(hemi);
+const key = new THREE.DirectionalLight(0xfff1d6, 1.9);
+key.position.set(3.2, 5.8, 4.5);
+key.castShadow = true;
+key.shadow.mapSize.set(1024,1024);
+key.shadow.camera.near = 0.5;
+key.shadow.camera.far = 20;
+key.shadow.camera.left = -4; key.shadow.camera.right = 4; key.shadow.camera.top = 4; key.shadow.camera.bottom = -2;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xffd5b0, 0.6);
+fill.position.set(-4, 2, 2);
+scene.add(fill);
+const rim = new THREE.PointLight(0xffb3d9, 1.1, 12);
+rim.position.set(-2, 3, -2.5);
+scene.add(rim);
+
+// Ground
+const ground = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshStandardMaterial({ color:0xe8d2b8, roughness:0.25, metalness:0.05 }));
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+const puddle = new THREE.Mesh(new THREE.CircleGeometry(1.1, 48), new THREE.MeshPhysicalMaterial({ color:0xbfe6ff, roughness:0.1, metalness:0, transmission:0.2, thickness:0.2, transparent:true, opacity:0.65 }));
+puddle.rotation.x = -Math.PI/2;
+puddle.position.y = 0.002;
+scene.add(puddle);
+
+// Temple background
+const temple = new THREE.Group();
+temple.position.set(0,0,-3.6);
+scene.add(temple);
+const templeMat = new THREE.MeshStandardMaterial({ color:0x8e5a3a, roughness:0.85, emissive:0xff9a5a, emissiveIntensity:0.55 });
+function block(w,h,d,y){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d), templeMat); m.position.y=y; m.castShadow=false; m.receiveShadow=true; temple.add(m); return m; }
+block(6,0.5,1.2,0.25);
+block(4.4,0.7,1,0.85);
+block(3.2,0.8,0.9,1.6);
+block(2.2,0.7,0.8,2.35);
+block(1.4,0.9,0.7,3.05);
+const spire = new THREE.Mesh(new THREE.ConeGeometry(0.35,0.9,16), templeMat); spire.position.y=3.95; temple.add(spire);
+const arch = new THREE.Mesh(new THREE.TorusGeometry(0.6,0.12,16,32,Math.PI), templeMat); arch.rotation.z=Math.PI; arch.position.set(0,0.85,-0.45); temple.add(arch);
+const glow1 = new THREE.PointLight(0xffc38a, 2.2, 10); glow1.position.set(0,1.6,-2.8); scene.add(glow1);
+const glow2 = new THREE.PointLight(0xff9966, 1.4, 8); glow2.position.set(0,3.1,-3.2); scene.add(glow2);
+
+// floating diyas
+for(let i=0;i<4;i++){
+  const d = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.1,0.05,16), new THREE.MeshStandardMaterial({color:0xaa5a2a, emissive:0xff8844, emissiveIntensity:0.7}));
+  d.position.set((i-1.5)*1.2,0.03, -0.8); scene.add(d);
+  const l = new THREE.PointLight(0xffaa66,0.6,3); l.position.copy(d.position).add(new THREE.Vector3(0,0.12,0)); scene.add(l);
+}
+
+// Materials
+const skinMat = new THREE.MeshPhysicalMaterial({ color:0xf5c99a, roughness:0.35, clearcoat:0.55, clearcoatRoughness:0.22 });
+const hairMat = new THREE.MeshStandardMaterial({ color:0x2c1e12, roughness:0.3 });
+const clothMat = new THREE.MeshStandardMaterial({ color:0xff8c42, roughness:0.6 });
+const darkCloth = new THREE.MeshStandardMaterial({ color:0x5a3a28, roughness:0.7 });
+const eyeWhiteMat = new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.1 });
+const pupilMat = new THREE.MeshStandardMaterial({ color:0x1a120a, roughness:0.2 });
+const bucketMat = new THREE.MeshStandardMaterial({ color:0xff5ca8, roughness:0.32, metalness:0.05 });
+const waterMat = new THREE.MeshPhysicalMaterial({ color:0x9ad8ff, transmission:0.96, ior:1.33, roughness:0.05, thickness:0.4, transparent:true, opacity:0.9 });
+
+// Mohan group
+const mohan = new THREE.Group();
+mohan.position.y = 0;
+scene.add(mohan);
+
+// body
+const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.38,0.42,8,16), clothMat);
+torso.position.y = 1.02; torso.castShadow = true; mohan.add(torso);
+const belly = new THREE.Mesh(new THREE.SphereGeometry(0.28,24,24), clothMat); belly.position.set(0,0.9,0.12); belly.scale.set(1,0.8,0.7); mohan.add(belly);
+
+// legs
+function leg(x){ const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.11,0.38,6,12), darkCloth); l.position.set(x,0.48,0); l.castShadow=true; mohan.add(l); const f = new THREE.Mesh(new THREE.SphereGeometry(0.14,20,20), darkCloth); f.position.set(x,0.12,0.07); f.scale.set(1,0.5,1.3); mohan.add(f); }
+leg(-0.16); leg(0.16);
+
+// arms
+const rightArm = new THREE.Group(); rightArm.position.set(0.38,1.28,0); mohan.add(rightArm);
+const ru = new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.28,6,12), skinMat); ru.position.set(0.08,-0.12,0.08); ru.rotation.z=-0.9; ru.rotation.x=0.3; ru.castShadow=true; rightArm.add(ru);
+const rl = new THREE.Mesh(new THREE.CapsuleGeometry(0.07,0.24,6,12), skinMat); rl.position.set(0.26,0.05,0.22); rl.rotation.z=-0.4; rl.rotation.x=0.6; rl.castShadow=true; rightArm.add(rl);
+const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.1,20,20), skinMat); rHand.position.set(0.34,0.18,0.32); rHand.castShadow=true; rightArm.add(rHand);
+const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.03,0.12,6,10), skinMat); thumb.position.set(0.34,0.29,0.34); thumb.rotation.x=-0.2; rightArm.add(thumb);
+
+const leftArm = new THREE.Group(); leftArm.position.set(-0.38,1.25,0); mohan.add(leftArm);
+const lu = new THREE.Mesh(new THREE.CapsuleGeometry(0.078,0.3,6,12), skinMat); lu.position.set(-0.05,-0.15,0); lu.rotation.z=0.35; lu.castShadow=true; leftArm.add(lu);
+const ll = new THREE.Mesh(new THREE.CapsuleGeometry(0.072,0.26,6,12), skinMat); ll.position.set(-0.12,-0.38,0.08); ll.rotation.z=0.8; leftArm.add(ll);
+
+// head
+const head = new THREE.Group(); head.position.y=1.64; mohan.add(head);
+const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.5,32,32), skinMat); headMesh.scale.set(1.05,1.02,0.98); headMesh.castShadow=true; head.add(headMesh);
+const hair = new THREE.Mesh(new THREE.SphereGeometry(0.52,32,24,0,Math.PI*2,0,Math.PI*0.55), hairMat); hair.position.y=0.08; hair.rotation.x=-0.1; head.add(hair);
+for(let i=0;i<5;i++){ const s=new THREE.Mesh(new THREE.SphereGeometry(0.07,12,12), hairMat); s.position.set((Math.random()-0.5)*0.6,0.45+Math.random()*0.1,0.35+Math.random()*0.1); s.scale.set(0.8,1.4,0.8); head.add(s); }
+
+// ears
+const earG = new THREE.SphereGeometry(0.09,16,16);
+const earL = new THREE.Mesh(earG, skinMat); earL.position.set(-0.5,0,-0.02); head.add(earL);
+const earR = new THREE.Mesh(earG, skinMat); earR.position.set(0.5,0,-0.02); head.add(earR);
+
+// eyes
+const eyeGeo = new THREE.SphereGeometry(0.13,24,24);
+const leftEye = new THREE.Mesh(eyeGeo, eyeWhiteMat); leftEye.position.set(-0.19,0.06,0.42); head.add(leftEye);
+const rightEye = new THREE.Mesh(eyeGeo, eyeWhiteMat); rightEye.position.set(0.19,0.06,0.42); head.add(rightEye);
+const pupilGeo = new THREE.SphereGeometry(0.055,20,20);
+const leftPupil = new THREE.Mesh(pupilGeo, pupilMat); leftPupil.position.set(-0.19,0.06,0.545); head.add(leftPupil);
+const rightPupil = new THREE.Mesh(pupilGeo, pupilMat); rightPupil.position.set(0.19,0.06,0.545); head.add(rightPupil);
+const highlight = new THREE.Mesh(new THREE.SphereGeometry(0.018,12,12), new THREE.MeshBasicMaterial({color:0xffffff})); highlight.position.set(-0.16,0.11,0.6); head.add(highlight.clone()); highlight.position.set(0.22,0.11,0.6); head.add(highlight);
+
+// eyebrows
+const browGeo = new THREE.BoxGeometry(0.22,0.025,0.02);
+const browL = new THREE.Mesh(browGeo, hairMat); browL.position.set(-0.19,0.24,0.44); browL.rotation.z=0.15; head.add(browL);
+const browR = new THREE.Mesh(browGeo, hairMat); browR.position.set(0.19,0.24,0.44); browR.rotation.z=-0.12; head.add(browR);
+
+// nose
+const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055,16,16), skinMat); nose.position.set(0, -0.05,0.5); head.add(nose);
+
+// cheeks blush
+const blushMat = new THREE.MeshBasicMaterial({color:0xff8fa8, transparent:true, opacity:0.28});
+const cheekL = new THREE.Mesh(new THREE.CircleGeometry(0.09,24), blushMat); cheekL.position.set(-0.26,-0.08,0.43); cheekL.rotation.y=0.4; head.add(cheekL);
+const cheekR = new THREE.Mesh(new THREE.CircleGeometry(0.09,24), blushMat); cheekR.position.set(0.26,-0.08,0.43); cheekR.rotation.y=-0.4; head.add(cheekR);
+
+// mouth - big smile
+const smile = new THREE.Mesh(new THREE.TorusGeometry(0.19,0.028,12,28, Math.PI), new THREE.MeshStandardMaterial({color:0x5a2a1a, roughness:0.4}));
+smile.position.set(0,-0.18,0.46); smile.rotation.x=Math.PI; smile.rotation.z=0.05; head.add(smile);
+const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.05,0.02), new THREE.MeshStandardMaterial({color:0xfffaf2})); teeth.position.set(0,-0.17,0.51); head.add(teeth);
+
+// water droplets on face
+for(let i=0;i<3;i++){ const d=new THREE.Mesh(new THREE.SphereGeometry(0.02,12,12), waterMat); d.position.set(-0.28+i*0.28, -0.02-Math.random()*0.08, 0.48); d.scale.set(0.8,1.2,0.8); head.add(d); }
+
+// bucket under left arm
+const bucket = new THREE.Group(); bucket.position.set(-0.56,1.05,0.14); bucket.rotation.z=-0.15; mohan.add(bucket);
+const bSide = new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.22,0.32,28,1,true), bucketMat); bSide.castShadow=true; bucket.add(bSide);
+const bBot = new THREE.Mesh(new THREE.CircleGeometry(0.22,28), bucketMat); bBot.rotation.x=-Math.PI/2; bBot.position.y=-0.16; bucket.add(bBot);
+const bRim = new THREE.Mesh(new THREE.TorusGeometry(0.26,0.018,12,28), bucketMat); bRim.position.y=0.16; bucket.add(bRim);
+const handle = new THREE.Mesh(new THREE.TorusGeometry(0.19,0.012,8,24,Math.PI), new THREE.MeshStandardMaterial({color:0x333333})); handle.position.y=0.18; handle.rotation.x=Math.PI/2; handle.rotation.y=0.2; bucket.add(handle);
+const waterIn = new THREE.Mesh(new THREE.CircleGeometry(0.21,24), waterMat); waterIn.rotation.x=-Math.PI/2; waterIn.position.y=0.05; bucket.add(waterIn);
+
+// dripping water system
+const drops = [];
+for(let i=0;i<16;i++){
+  const drop = new THREE.Mesh(new THREE.SphereGeometry(0.022+Math.random()*0.012,14,14), waterMat);
+  drop.position.set((Math.random()-0.5)*0.6, 2.15+Math.random()*0.3, 0.2+Math.random()*0.3);
+  drop.userData.vy = 0; drop.userData.seed = Math.random()*100;
+  scene.add(drop); drops.push(drop);
+}
+const splashes = [];
+const splashGeo = new THREE.RingGeometry(0.02,0.035,24);
+const splashMatBase = new THREE.MeshBasicMaterial({ color:0x9ad8ff, transparent:true, opacity:0.7, side:THREE.DoubleSide });
+
+// dust motes
+const motes = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Array(120).fill(0).map(()=> (Math.random()-0.5)*8),3)), new THREE.PointsMaterial({size:0.02, color:0xffe0b0, transparent:true, opacity:0.5}));
+motes.position.y=1.5; scene.add(motes);
+
+// Animation state
+const clock = new THREE.Clock();
+let winkActive=false, winkT=0, nextWink=2.5, handBump=0;
+
+function doWink(){ winkActive=true; winkT=0; handBump=1; }
+
+window.addEventListener('pointerdown', doWink);
+
+function createSplash(x,z){
+  const m = new THREE.Mesh(splashGeo, splashMatBase.clone());
+  m.position.set(x,0.005,z); m.rotation.x=-Math.PI/2; scene.add(m); splashes.push({m,t:0});
+}
+
+function animate(){
+  const dt = Math.min(clock.getDelta(),0.033);
+  const t = clock.elapsedTime;
+
+  controls.update();
+
+  // breathing & idle
+  const breathe = Math.sin(t*1.6)*0.012;
+  mohan.scale.y = 1 + breathe;
+  head.rotation.y = Math.sin(t*0.7)*0.06;
+  head.rotation.x = Math.sin(t*1.1)*0.02 -0.02;
+  mohan.position.y = Math.sin(t*1.6)*0.01;
+  bucket.position.y = 1.05 + Math.sin(t*2.2)*0.006;
+
+  // wink timing
+  nextWink -= dt;
+  if(nextWink<=0 && !winkActive){ doWink(); nextWink = 3.5 + Math.random()*2.5; }
+  if(winkActive){
+    winkT += dt;
+    const p = winkT/0.28;
+    const close = p<0.5 ? p*2 : (1-(p-0.5)*2);
+    const sq = 1 - Math.pow(close,0.7)*0.93;
+    rightEye.scale.y = Math.max(0.07, sq);
+    rightPupil.scale.y = sq;
+    rightPupil.visible = sq>0.25;
+    browR.position.y = 0.24 - close*0.06;
+    browR.rotation.z = -0.12 - close*0.3;
+    cheekR.material.opacity = 0.28 + close*0.15;
+    smile.scale.x = 1 + close*0.12;
+    head.rotation.z = -close*0.08;
+    if(p>=1){ winkActive=false; rightEye.scale.y=1; rightPupil.scale.y=1; rightPupil.visible=true; }
+  }
+
+  // thumbs up bounce
+  handBump *= 0.9;
+  rHand.position.y = 0.18 + handBump*0.04;
+  thumb.scale.y = 1 + handBump*0.25;
+  rightArm.rotation.z = Math.sin(t*0.8)*0.02;
+
+  // water drops
+  drops.forEach((d,i)=>{
+    d.userData.vy += dt*1.8;
+    d.position.y -= d.userData.vy*dt;
+    d.position.x += Math.sin(t*0.5 + d.userData.seed)*0.0008;
+    d.rotation.x += dt*3;
+    if(d.position.y < 0.06){
+      createSplash(d.position.x, d.position.z);
+      d.position.set((Math.random()-0.5)*0.5, 2.12+Math.random()*0.25, 0.25+Math.random()*0.25);
+      d.userData.vy = 0;
+    }
+  });
+
+  // splashes
+  for(let i=splashes.length-1;i>=0;i--){
+    const s = splashes[i]; s.t += dt*2.2;
+    s.m.scale.setScalar(1 + s.t*3);
+    s.m.material.opacity = 0.7*(1-s.t);
+    if(s.t>1){ scene.remove(s.m); splashes.splice(i,1); }
+  }
+
+  // temple glow pulse
+  glow1.intensity = 2.0 + Math.sin(t*1.3)*0.2;
+  glow2.intensity = 1.3 + Math.sin(t*1.7+1)*0.15;
+  bloom.strength = 0.7 + Math.sin(t*0.6)*0.05;
+
+  composer.render();
+  requestAnimationFrame(animate);
+}
+animate();
+
+addEventListener('resize', ()=>{
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

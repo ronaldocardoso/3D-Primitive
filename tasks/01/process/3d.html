@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#020812">
+  <title>Voltra — Smart Energy Technologies</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cyan: #76e8ff;
+      --blue: #168cff;
+      --deep-blue: #06172c;
+      --panel-line: rgba(192, 236, 255, .42);
+    }
+
+    * { box-sizing: border-box; }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #02060d;
+    }
+
+    body {
+      color: #eafaff;
+      font-family: "Orbitron", ui-sans-serif, system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 50% -10%, rgba(32, 124, 194, .3), transparent 37%),
+        radial-gradient(circle at 50% 48%, #071b32 0%, #030c19 43%, #01040a 82%);
+    }
+
+    .environment,
+    .circuit-field,
+    .stars,
+    .top-beam,
+    .haze,
+    #webgl,
+    .vignette,
+    .grain {
+      position: fixed;
+      inset: 0;
+    }
+
+    .environment {
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .circuit-field {
+      opacity: .26;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='860' height='520' viewBox='0 0 860 520'%3E%3Cg fill='none' stroke='%232d8fc4' stroke-opacity='.55' stroke-width='1.4'%3E%3Cpath d='M0 90h145l44 44h104l38-38h170l40 40h98l50-50h171'/%3E%3Cpath d='M0 170h98l35 35h125l34-34h154l43 43h125l46-46h200'/%3E%3Cpath d='M0 404h177l48-48h102l38 38h198l35-35h123l41 41h98'/%3E%3Cpath d='M0 460h120l35-35h167l45 45h104l55-55h180l39 39h115'/%3E%3Cpath d='M198 0v73l35 35v95M650 0v77l-33 33v98M430 520v-78l-37-37v-70'/%3E%3Ccircle cx='145' cy='90' r='5'/%3E%3Ccircle cx='293' cy='134' r='5'/%3E%3Ccircle cx='614' cy='214' r='5'/%3E%3Ccircle cx='177' cy='404' r='5'/%3E%3Ccircle cx='598' cy='359' r='5'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: 760px 460px;
+      mask-image: radial-gradient(ellipse at center, transparent 8%, #000 60%, transparent 100%);
+      animation: circuit-drift 28s linear infinite;
+    }
+
+    .stars {
+      opacity: .7;
+      background-image:
+        radial-gradient(circle, rgba(116, 224, 255, .9) 0 1px, transparent 1.8px),
+        radial-gradient(circle, rgba(74, 164, 255, .7) 0 1px, transparent 1.8px),
+        radial-gradient(circle, rgba(190, 242, 255, .5) 0 1px, transparent 1.8px);
+      background-position: 30px 50px, 170px 240px, 80px 170px;
+      background-size: 260px 230px, 370px 330px, 480px 390px;
+      animation: star-drift 40s linear infinite;
+    }
+
+    .top-beam {
+      left: 50%;
+      right: auto;
+      width: min(42vw, 720px);
+      height: 71vh;
+      transform: translateX(-50%);
+      transform-origin: top center;
+      clip-path: polygon(45% 0, 55% 0, 75% 100%, 25% 100%);
+      background:
+        repeating-linear-gradient(90deg, transparent 0 11%, rgba(173, 230, 255, .07) 14%, transparent 18%),
+        linear-gradient(90deg, transparent 2%, rgba(91, 190, 255, .06) 20%, rgba(200, 241, 255, .26) 50%, rgba(91, 190, 255, .06) 80%, transparent 98%);
+      filter: blur(22px);
+      opacity: .55;
+      animation: beam-breathe 5s ease-in-out infinite;
+      z-index: 1;
+    }
+
+    .top-beam::after {
+      content: "";
+      position: absolute;
+      inset: 0 35%;
+      background: linear-gradient(rgba(215, 246, 255, .58), rgba(83, 177, 255, .08) 70%, transparent);
+      filter: blur(8px);
+    }
+
+    .haze {
+      z-index: 1;
+      background:
+        radial-gradient(ellipse at 50% 37%, rgba(34, 139, 209, .25), transparent 25%),
+        radial-gradient(ellipse at 50% 75%, rgba(7, 45, 83, .23), transparent 42%);
+      filter: blur(22px);
+    }
+
+    .glass-card {
+      position: fixed;
+      z-index: 2;
+      left: 50%;
+      top: 50%;
+      width: min(66vw, 1320px);
+      height: min(73vh, 790px);
+      min-height: 520px;
+      transform: translate(-50%, -50%);
+      border: 1px solid var(--panel-line);
+      border-radius: clamp(30px, 3vw, 50px);
+      background:
+        linear-gradient(132deg, rgba(204, 237, 253, .19), rgba(22, 55, 83, .25) 42%, rgba(12, 38, 67, .34)),
+        rgba(10, 30, 51, .34);
+      box-shadow:
+        0 45px 120px rgba(0, 0, 0, .58),
+        0 0 70px rgba(33, 150, 218, .14),
+        inset 0 1px 0 rgba(255, 255, 255, .42),
+        inset 0 -2px 0 rgba(94, 184, 232, .13),
+        inset 18px 0 45px rgba(195, 235, 255, .06);
+      backdrop-filter: blur(31px) saturate(135%);
+      -webkit-backdrop-filter: blur(31px) saturate(135%);
+      overflow: hidden;
+    }
+
+    .glass-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background:
+        linear-gradient(112deg, rgba(255, 255, 255, .25), transparent 21%, transparent 72%, rgba(76, 172, 233, .08)),
+        radial-gradient(circle at 18% 17%, rgba(210, 244, 255, .15), transparent 24%),
+        radial-gradient(circle at 82% 38%, rgba(66, 183, 239, .13), transparent 16%),
+        radial-gradient(circle at 84% 78%, rgba(21, 130, 205, .12), transparent 31%);
+      mask-image: linear-gradient(#000, rgba(0, 0, 0, .45));
+    }
+
+    .glass-card::after {
+      content: "";
+      position: absolute;
+      left: 7%;
+      right: 7%;
+      top: 1px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(220, 248, 255, .67), transparent);
+      filter: blur(.4px);
+      opacity: .8;
+    }
+
+    .glass-reflections {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: inherit;
+      opacity: .8;
+    }
+
+    .glass-reflections::before {
+      content: "";
+      position: absolute;
+      width: 54%;
+      height: 150%;
+      left: -12%;
+      top: -38%;
+      transform: rotate(13deg);
+      background: linear-gradient(90deg, transparent, rgba(224, 247, 255, .11), transparent 68%);
+      filter: blur(15px);
+    }
+
+    .glass-reflections::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 17% 35%, rgba(192, 239, 255, .16) 0 3px, transparent 18px),
+        radial-gradient(circle at 78% 30%, rgba(97, 205, 255, .14) 0 5px, transparent 31px),
+        radial-gradient(circle at 69% 66%, rgba(84, 194, 242, .11) 0 4px, transparent 23px),
+        radial-gradient(circle at 35% 73%, rgba(201, 239, 255, .08) 0 3px, transparent 25px);
+      filter: blur(3px);
+    }
+
+    #webgl {
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      pointer-events: none;
+      filter: drop-shadow(0 0 8px rgba(30, 171, 255, .22)) drop-shadow(0 0 22px rgba(17, 113, 211, .12));
+    }
+
+    .wordmark {
+      position: fixed;
+      z-index: 4;
+      left: 50%;
+      top: calc(50% + min(22.5vh, 212px));
+      width: min(72vw, 940px);
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .name {
+      display: block;
+      margin: 0;
+      font-size: clamp(46px, 6.2vw, 96px);
+      font-weight: 600;
+      line-height: .95;
+      letter-spacing: .09em;
+      color: #c9f5ff;
+      background: linear-gradient(180deg, #f2fdff 0%, #aeeeff 30%, #4fb9ff 64%, #1474dc 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 0 rgba(4, 37, 77, .96)) drop-shadow(0 10px 12px rgba(0, 0, 0, .55));
+      text-shadow: 0 0 20px rgba(51, 186, 255, .28);
+    }
+
+    .tagline {
+      display: block;
+      margin-top: clamp(10px, 1.5vh, 17px);
+      padding-left: .18em;
+      color: #98d9ef;
+      font-size: clamp(12px, 1.35vw, 20px);
+      font-weight: 600;
+      line-height: 1.4;
+      letter-spacing: .195em;
+      text-transform: uppercase;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, .75);
+    }
+
+    .floor-glow {
+      position: fixed;
+      z-index: 2;
+      left: 50%;
+      top: calc(50% + min(38vh, 350px));
+      width: min(70vw, 980px);
+      height: 100px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(39, 154, 232, .24), transparent 67%);
+      filter: blur(24px);
+      opacity: .7;
+    }
+
+    .vignette {
+      z-index: 6;
+      pointer-events: none;
+      box-shadow: inset 0 0 170px 70px rgba(0, 0, 0, .74);
+    }
+
+    .grain {
+      z-index: 7;
+      pointer-events: none;
+      opacity: .035;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");
+      mix-blend-mode: soft-light;
+    }
+
+    .loading-note {
+      position: fixed;
+      z-index: 8;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      color: rgba(141, 212, 239, .45);
+      font: 500 10px/1 "Orbitron", sans-serif;
+      letter-spacing: .22em;
+      transition: opacity .5s ease;
+    }
+
+    body.ready .loading-note { opacity: 0; }
+
+    @keyframes beam-breathe {
+      0%, 100% { opacity: .52; transform: translateX(-50%) scaleX(.94); }
+      50% { opacity: .78; transform: translateX(-50%) scaleX(1.04); }
+    }
+
+    @keyframes circuit-drift {
+      to { background-position: 760px 0; }
+    }
+
+    @keyframes star-drift {
+      to { background-position: 290px 25px, -200px 260px, 210px 200px; }
+    }
+
+    @media (max-width: 760px), (max-height: 700px) {
+      .glass-card {
+        width: min(88vw, 1080px);
+        height: min(86vh, 760px);
+        min-height: 0;
+      }
+
+      .wordmark {
+        top: 72%;
+        width: 82vw;
+      }
+
+      .name { font-size: clamp(37px, 10vw, 70px); }
+      .tagline { font-size: clamp(9px, 2.2vw, 15px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="environment" aria-label="Voltra smart energy logo presentation">
+    <div class="circuit-field" aria-hidden="true"></div>
+    <div class="stars" aria-hidden="true"></div>
+    <div class="top-beam" aria-hidden="true"></div>
+    <div class="haze" aria-hidden="true"></div>
+    <section class="glass-card" aria-label="Translucent glass logo panel">
+      <div class="glass-reflections" aria-hidden="true"></div>
+    </section>
+    <div class="floor-glow" aria-hidden="true"></div>
+    <canvas id="webgl" aria-label="Three-dimensional shield, energy core, and lightning icon"></canvas>
+    <header class="wordmark">
+      <h1 class="name">VOLTRA</h1>
+      <span class="tagline">Smart Energy Technologies</span>
+    </header>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="loading-note">INITIALIZING ENERGY CORE</div>
+  </main>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from "three";
+
+    const canvas = document.querySelector("#webgl");
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, .1, 100);
+    camera.position.set(0, .25, 7.2);
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true,
+      powerPreference: "high-performance"
+    });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1;
+    renderer.setClearColor(0x000000, 0);
+    renderer.setClearAlpha(0);
+
+    scene.add(new THREE.AmbientLight(0x153250, 1.35));
+
+    const keyLight = new THREE.DirectionalLight(0xc7f4ff, 3.4);
+    keyLight.position.set(-3.5, 5, 5);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x168cff, 4.2);
+    rimLight.position.set(4, 1, 2);
+    scene.add(rimLight);
+
+    const lowerLight = new THREE.PointLight(0x27c9ff, 3.2, 7, 2);
+    lowerLight.position.set(0, -2.2, 3);
+    scene.add(lowerLight);
+
+    function shieldShape(scale = 1) {
+      const s = new THREE.Shape();
+      s.moveTo(0, 1.52 * scale);
+      s.bezierCurveTo(.34 * scale, 1.27 * scale, .74 * scale, 1.08 * scale, 1.22 * scale, 1.02 * scale);
+      s.lineTo(1.28 * scale, .25 * scale);
+      s.bezierCurveTo(1.25 * scale, -.64 * scale, .78 * scale, -1.2 * scale, 0, -1.62 * scale);
+      s.bezierCurveTo(-.78 * scale, -1.2 * scale, -1.25 * scale, -.64 * scale, -1.28 * scale, .25 * scale);
+      s.lineTo(-1.22 * scale, 1.02 * scale);
+      s.bezierCurveTo(-.74 * scale, 1.08 * scale, -.34 * scale, 1.27 * scale, 0, 1.52 * scale);
+      return s;
+    }
+
+    function extrude(shape, depth, bevelSize, bevelThickness, bevelSegments = 5) {
+      const geometry = new THREE.ExtrudeGeometry(shape, {
+        depth,
+        bevelEnabled: true,
+        bevelSize,
+        bevelThickness,
+        bevelSegments,
+        curveSegments: 24
+      });
+      geometry.center();
+      return geometry;
+    }
+
+    const logo = new THREE.Group();
+    logo.position.set(0, .78, 0);
+    logo.rotation.set(-.025, -.045, 0);
+    scene.add(logo);
+
+    const shieldShadow = new THREE.Mesh(
+      extrude(shieldShape(1.065), .38, .06, .06),
+      new THREE.MeshStandardMaterial({ color: 0x01050b, roughness: .52, metalness: .58 })
+    );
+    shieldShadow.position.set(.1, -.1, -.34);
+    logo.add(shieldShadow);
+
+    const outerShield = new THREE.Mesh(
+      extrude(shieldShape(1), .31, .07, .075, 8),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x5acbf4,
+        emissive: 0x063c64,
+        emissiveIntensity: .48,
+        metalness: .68,
+        roughness: .12,
+        clearcoat: 1,
+        clearcoatRoughness: .045
+      })
+    );
+    logo.add(outerShield);
+
+    const silverRim = new THREE.Mesh(
+      extrude(shieldShape(.915), .23, .05, .055, 7),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xd2f6ff,
+        emissive: 0x0b5273,
+        emissiveIntensity: .3,
+        metalness: .68,
+        roughness: .11,
+        clearcoat: 1,
+        clearcoatRoughness: .04
+      })
+    );
+    silverRim.position.z = .2;
+    logo.add(silverRim);
+
+    const innerShield = new THREE.Mesh(
+      extrude(shieldShape(.82), .18, .04, .04, 6),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x06172d,
+        emissive: 0x041c36,
+        emissiveIntensity: .46,
+        metalness: .68,
+        roughness: .23,
+        clearcoat: 1,
+        clearcoatRoughness: .1
+      })
+    );
+    innerShield.position.z = .36;
+    logo.add(innerShield);
+
+    const shieldInset = new THREE.Mesh(
+      extrude(shieldShape(.735), .055, .024, .024, 4),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x0a2c4e,
+        emissive: 0x052345,
+        emissiveIntensity: .38,
+        metalness: .48,
+        roughness: .29,
+        transparent: true,
+        opacity: .96
+      })
+    );
+    shieldInset.position.z = .51;
+    logo.add(shieldInset);
+
+    const crackPoints = [];
+    for (let i = 0; i < 11; i++) {
+      const angle = i * Math.PI * 2 / 11 + .12;
+      const start = new THREE.Vector3(Math.cos(angle) * .34, Math.sin(angle) * .34, .6);
+      const middleAngle = angle + Math.sin(i * 2.4) * .12;
+      const middle = new THREE.Vector3(Math.cos(middleAngle) * .58, Math.sin(middleAngle) * .58, .6);
+      const endAngle = angle + Math.cos(i * 1.8) * .16;
+      const end = new THREE.Vector3(Math.cos(endAngle) * (.77 + (i % 2) * .08), Math.sin(endAngle) * (.77 + (i % 2) * .08), .6);
+      const branch = new THREE.Vector3(Math.cos(middleAngle + .24) * .7, Math.sin(middleAngle + .24) * .7, .6);
+      crackPoints.push(start, middle, middle, end, middle, branch);
+    }
+    const crackGeometry = new THREE.BufferGeometry().setFromPoints(crackPoints);
+    const energyCracks = new THREE.LineSegments(
+      crackGeometry,
+      new THREE.LineBasicMaterial({ color: 0x78dcff, transparent: true, opacity: .5, blending: THREE.AdditiveBlending })
+    );
+    logo.add(energyCracks);
+
+    const core = new THREE.Group();
+    core.position.z = .66;
+    logo.add(core);
+
+    function glowTexture() {
+      const glowCanvas = document.createElement("canvas");
+      glowCanvas.width = glowCanvas.height = 256;
+      const glowContext = glowCanvas.getContext("2d");
+      const gradient = glowContext.createRadialGradient(128, 128, 2, 128, 128, 126);
+      gradient.addColorStop(0, "rgba(225,252,255,.95)");
+      gradient.addColorStop(.13, "rgba(81,210,255,.7)");
+      gradient.addColorStop(.42, "rgba(17,128,238,.22)");
+      gradient.addColorStop(1, "rgba(0,62,150,0)");
+      glowContext.fillStyle = gradient;
+      glowContext.fillRect(0, 0, 256, 256);
+      return new THREE.CanvasTexture(glowCanvas);
+    }
+
+    const coreGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTexture(),
+      color: 0x6fdfff,
+      transparent: true,
+      opacity: .82,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }));
+    coreGlow.scale.set(2.15, 2.15, 1);
+    coreGlow.position.z = -.05;
+    core.add(coreGlow);
+
+    const turbineGroup = new THREE.Group();
+    turbineGroup.position.z = .06;
+    core.add(turbineGroup);
+
+    const bladeCurve = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(.18, .015, 0),
+      new THREE.Vector3(.48, .015, .025),
+      new THREE.Vector3(.82, .25, .055),
+      new THREE.Vector3(.66, .69, .08)
+    );
+    const bladeGeometry = new THREE.TubeGeometry(bladeCurve, 52, .065, 10, false);
+
+    const bladeMaterials = [
+      new THREE.MeshPhysicalMaterial({ color: 0xa9e5f8, emissive: 0x07334e, emissiveIntensity: .28, metalness: .72, roughness: .12, clearcoat: 1 }),
+      new THREE.MeshPhysicalMaterial({ color: 0x259bcf, emissive: 0x073b5e, emissiveIntensity: .38, metalness: .7, roughness: .13, clearcoat: 1 })
+    ];
+
+    const turbineBlades = [];
+    for (let i = 0; i < 7; i++) {
+      const blade = new THREE.Mesh(bladeGeometry, bladeMaterials[i % 2]);
+      blade.rotation.z = i * Math.PI * 2 / 7;
+      blade.position.z = (i % 2) * .025;
+      turbineGroup.add(blade);
+      turbineBlades.push(blade);
+    }
+
+    const turbineRing = new THREE.Mesh(
+      new THREE.TorusGeometry(.78, .045, 18, 128),
+      new THREE.MeshPhysicalMaterial({ color: 0x5ccfff, emissive: 0x0a73b4, emissiveIntensity: .45, metalness: .7, roughness: .13, clearcoat: 1 })
+    );
+    turbineRing.position.z = -.01;
+    core.add(turbineRing);
+
+    const coreShell = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(.365, 4),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x26bdec,
+        emissive: 0x047bb9,
+        emissiveIntensity: .64,
+        metalness: .26,
+        roughness: .07,
+        clearcoat: 1,
+        transmission: .17,
+        thickness: .7
+      })
+    );
+    coreShell.position.z = .31;
+    core.add(coreShell);
+
+    const coreCenter = new THREE.Mesh(
+      new THREE.SphereGeometry(.105, 32, 32),
+      new THREE.MeshBasicMaterial({ color: 0xc8f8ff })
+    );
+    coreCenter.position.set(-.055, .07, .58);
+    core.add(coreCenter);
+
+    const arcMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0xd1faff,
+      emissive: 0x1aaee8,
+      emissiveIntensity: .62,
+      metalness: .32,
+      roughness: .1,
+      clearcoat: 1
+    });
+
+    const energyRings = [];
+    [
+      [.42, .017, 4.75, .1],
+      [.5, .012, 3.95, 2.35]
+    ].forEach(([radius, tube, arc, rotation]) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 12, 96, arc), arcMaterial.clone());
+      ring.rotation.z = rotation;
+      ring.rotation.x = .08;
+      ring.position.z = .43;
+      core.add(ring);
+      energyRings.push(ring);
+    });
+
+    const orbitNodes = [];
+    for (let i = 0; i < 3; i++) {
+      const node = new THREE.Mesh(
+        new THREE.SphereGeometry(.035, 14, 14),
+        new THREE.MeshBasicMaterial({ color: i % 2 ? 0xe7fcff : 0x55d9ff })
+      );
+      node.userData.phase = (i / 3) * Math.PI * 2;
+      node.position.z = .5;
+      core.add(node);
+      orbitNodes.push(node);
+    }
+
+    const bolt = new THREE.Shape();
+    bolt.moveTo(.12, .64);
+    bolt.lineTo(-.26, .08);
+    bolt.lineTo(-.04, .08);
+    bolt.lineTo(-.2, -.61);
+    bolt.lineTo(.35, .05);
+    bolt.lineTo(.09, .05);
+    bolt.lineTo(.12, .64);
+
+    const lightning = new THREE.Mesh(
+      extrude(bolt, .085, .015, .015, 2),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xf3fdff,
+        emissive: 0x39bfe8,
+        emissiveIntensity: .64,
+        metalness: .24,
+        roughness: .09,
+        clearcoat: 1
+      })
+    );
+    lightning.scale.set(.4, .4, .4);
+    lightning.position.set(.01, -.015, .66);
+    core.add(lightning);
+
+    const glowLight = new THREE.PointLight(0x22c8ff, 3, 5, 2);
+    glowLight.position.set(0, 0, 1.25);
+    core.add(glowLight);
+
+    const particleGeometry = new THREE.BufferGeometry();
+    const particleCount = 130;
+    const particlePositions = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = .55 + Math.random() * 1.18;
+      particlePositions[i * 3] = Math.cos(angle) * radius;
+      particlePositions[i * 3 + 1] = Math.sin(angle) * radius * .86;
+      particlePositions[i * 3 + 2] = .34 + Math.random() * .55;
+    }
+    particleGeometry.setAttribute("position", new THREE.BufferAttribute(particlePositions, 3));
+    const particles = new THREE.Points(
+      particleGeometry,
+      new THREE.PointsMaterial({
+        color: 0x7de5ff,
+        size: .023,
+        transparent: true,
+        opacity: .58,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    core.add(particles);
+
+    const mouse = new THREE.Vector2();
+    addEventListener("pointermove", (event) => {
+      mouse.x = (event.clientX / innerWidth - .5) * 2;
+      mouse.y = (event.clientY / innerHeight - .5) * 2;
+    });
+
+    const clock = new THREE.Clock();
+    let elapsed = 0;
+
+    function fitLogo() {
+      const compact = innerWidth < 760 || innerHeight < 700;
+      const aspectScale = Math.min(1, innerWidth / 1050, innerHeight / 820);
+      logo.scale.setScalar(Math.max(compact ? .5 : .54, aspectScale * .64));
+      logo.position.y = compact ? .68 : .78;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      elapsed += Math.min(clock.getDelta(), .04);
+
+      const targetY = mouse.x * .11;
+      const targetX = -.035 - mouse.y * .045;
+      logo.rotation.y += (targetY - logo.rotation.y) * .035;
+      logo.rotation.x += (targetX - logo.rotation.x) * .035;
+      logo.rotation.z = Math.sin(elapsed * .45) * .008;
+      logo.position.y += Math.sin(elapsed * .9) * .00045;
+
+      coreShell.rotation.x = elapsed * .2;
+      coreShell.rotation.y = -elapsed * .27;
+      turbineGroup.rotation.z = -.09 + Math.sin(elapsed * .38) * .025;
+      energyRings[0].rotation.z = .1 + elapsed * .21;
+      energyRings[1].rotation.z = 2.15 - elapsed * .17;
+      particles.rotation.z = elapsed * .045;
+
+      orbitNodes.forEach((node, index) => {
+        const angle = elapsed * (index % 2 ? -.7 : .8) + node.userData.phase;
+        const radius = .42 + (index % 2) * .1;
+        node.position.x = Math.cos(angle) * radius;
+        node.position.y = Math.sin(angle) * radius;
+      });
+
+      const pulse = 1 + Math.sin(elapsed * 2.1) * .025;
+      coreGlow.scale.set(2.15 * pulse, 2.15 * pulse, 1);
+      coreGlow.material.opacity = .78 + Math.sin(elapsed * 2.1) * .055;
+      glowLight.intensity = 3 + Math.sin(elapsed * 2.1) * .35;
+
+      renderer.render(scene, camera);
+    }
+
+    function resize() {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+      fitLogo();
+    }
+
+    addEventListener("resize", resize);
+    fitLogo();
+    animate();
+
+    document.fonts.ready.finally(() => document.body.classList.add("ready"));
+  </script>
+</body>
+</html>
