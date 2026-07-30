@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#020812">
+  <title>Voltra — Smart Energy Technologies</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cyan: #76e8ff;
+      --blue: #168cff;
+      --deep-blue: #06172c;
+      --panel-line: rgba(192, 236, 255, .32);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #02050b;
+    }
+
+    body {
+      color: #eafaff;
+      font-family: "Orbitron", ui-sans-serif, system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 50% -15%, rgba(22, 140, 255, 0.28), transparent 45%),
+        radial-gradient(circle at 50% 50%, #061225 0%, #030a16 45%, #010307 100%);
+    }
+
+    .environment,
+    .circuit-field,
+    .stars,
+    .top-beam,
+    .haze,
+    #webgl,
+    .vignette,
+    .grain {
+      position: fixed;
+      inset: 0;
+    }
+
+    .environment {
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    /* Circuitos eletrônicos integrados no fundo */
+    .circuit-field {
+      opacity: .26;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='860' height='520' viewBox='0 0 860 520'%3E%3Cg fill='none' stroke='%232d8fc4' stroke-opacity='.55' stroke-width='1.4'%3E%3Cpath d='M0 90h145l44 44h104l38-38h170l40 40h98l50-50h171'/%3E%3Cpath d='M0 170h98l35 35h125l34-34h154l43 43h125l46-46h200'/%3E%3Cpath d='M0 404h177l48-48h102l38 38h198l35-35h123l41 41h98'/%3E%3Cpath d='M0 460h120l35-35h167l45 45h104l55-55h180l39 39h115'/%3E%3Cpath d='M198 0v73l35 35v95M650 0v77l-33 33v98M430 520v-78l-37-37v-70'/%3E%3Ccircle cx='145' cy='90' r='5' fill='%232d8fc4' fill-opacity='.6'/%3E%3Ccircle cx='293' cy='134' r='5' fill='%232d8fc4' fill-opacity='.6'/%3E%3Ccircle cx='614' cy='214' r='5' fill='%232d8fc4' fill-opacity='.6'/%3E%3Ccircle cx='177' cy='404' r='5' fill='%232d8fc4' fill-opacity='.6'/%3E%3Ccircle cx='598' cy='359' r='5' fill='%232d8fc4' fill-opacity='.6'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: 760px 460px;
+      mask-image: radial-gradient(ellipse at center, transparent 8%, #000 60%, transparent 100%);
+      animation: circuit-drift 28s linear infinite;
+    }
+
+    .stars {
+      opacity: .6;
+      background-image:
+        radial-gradient(circle, rgba(116, 224, 255, .8) 0 1px, transparent 1.6px),
+        radial-gradient(circle, rgba(74, 164, 255, .6) 0 1px, transparent 1.6px);
+      background-position: 30px 50px, 170px 240px;
+      background-size: 260px 230px, 370px 330px;
+      animation: star-drift 40s linear infinite;
+    }
+
+    /* Feixe de luz volumétrico superior */
+    .top-beam {
+      left: 50%;
+      right: auto;
+      width: min(44vw, 740px);
+      height: 75vh;
+      transform: translateX(-50%);
+      transform-origin: top center;
+      clip-path: polygon(44% 0, 56% 0, 88% 100%, 12% 100%);
+      background:
+        repeating-linear-gradient(90deg, transparent 0 11%, rgba(173, 230, 255, .07) 14%, transparent 18%),
+        linear-gradient(90deg, transparent 2%, rgba(91, 190, 255, .06) 20%, rgba(200, 241, 255, .26) 50%, rgba(91, 190, 255, .06) 80%, transparent 98%);
+      filter: blur(15px);
+      opacity: .62;
+      animation: beam-breathe 5s ease-in-out infinite;
+      z-index: 1;
+    }
+
+    .top-beam::after {
+      content: "";
+      position: absolute;
+      inset: 0 35%;
+      background: linear-gradient(rgba(215, 246, 255, .58), rgba(83, 177, 255, .08) 70%, transparent);
+      filter: blur(8px);
+    }
+
+    .haze {
+      z-index: 1;
+      background:
+        radial-gradient(ellipse at 50% 37%, rgba(34, 139, 209, .25), transparent 25%),
+        radial-gradient(ellipse at 50% 75%, rgba(7, 45, 83, .23), transparent 42%);
+      filter: blur(22px);
+    }
+
+    /* Painel com efeito Glassmorphism */
+    .glass-card {
+      position: fixed;
+      z-index: 2;
+      left: 50%;
+      top: 50%;
+      width: min(66vw, 1320px);
+      height: min(73vh, 790px);
+      min-height: 520px;
+      transform: translate(-50%, -50%);
+      border: 1px solid var(--panel-line);
+      border-radius: clamp(30px, 3vw, 50px);
+      background:
+        linear-gradient(132deg, rgba(204, 237, 253, .19), rgba(22, 55, 83, .25) 42%, rgba(12, 38, 67, .34)),
+        rgba(10, 30, 51, .34);
+      box-shadow:
+        0 45px 120px rgba(0, 0, 0, .58),
+        0 0 70px rgba(33, 150, 218, .14),
+        inset 0 1px 0 rgba(255, 255, 255, .42),
+        inset 0 -2px 0 rgba(94, 184, 232, .13),
+        inset 18px 0 45px rgba(195, 235, 255, .06);
+      backdrop-filter: blur(31px) saturate(135%);
+      -webkit-backdrop-filter: blur(31px) saturate(135%);
+      overflow: hidden;
+    }
+
+    .glass-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background:
+        linear-gradient(112deg, rgba(255, 255, 255, .25), transparent 21%, transparent 72%, rgba(76, 172, 233, .08)),
+        radial-gradient(circle at 18% 17%, rgba(210, 244, 255, .15), transparent 24%),
+        radial-gradient(circle at 82% 38%, rgba(66, 183, 239, .13), transparent 16%),
+        radial-gradient(circle at 84% 78%, rgba(21, 130, 205, .12), transparent 31%);
+      mask-image: linear-gradient(#000, rgba(0, 0, 0, .45));
+    }
+
+    .glass-card::after {
+      content: "";
+      position: absolute;
+      left: 7%;
+      right: 7%;
+      top: 1px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(220, 248, 255, .67), transparent);
+      filter: blur(.4px);
+      opacity: .8;
+    }
+
+    .glass-reflections {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: inherit;
+      opacity: .8;
+    }
+
+    .glass-reflections::before {
+      content: "";
+      position: absolute;
+      width: 54%;
+      height: 150%;
+      left: -12%;
+      top: -38%;
+      transform: rotate(13deg);
+      background: linear-gradient(90deg, transparent, rgba(224, 247, 255, .11), transparent 68%);
+      filter: blur(15px);
+    }
+
+    .glass-reflections::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 17% 35%, rgba(192, 239, 255, .16) 0 3px, transparent 18px),
+        radial-gradient(circle at 78% 30%, rgba(97, 205, 255, .14) 0 5px, transparent 31px),
+        radial-gradient(circle at 69% 66%, rgba(84, 194, 242, .11) 0 4px, transparent 23px),
+        radial-gradient(circle at 35% 73%, rgba(201, 239, 255, .08) 0 3px, transparent 25px);
+      filter: blur(3px);
+    }
+
+    #webgl {
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      pointer-events: auto;
+      mix-blend-mode: screen;
+      filter: drop-shadow(0 0 8px rgba(30, 171, 255, .22)) drop-shadow(0 0 22px rgba(17, 113, 211, .12));
+    }
+
+    /* Tipografia Premium centralizada na metade inferior */
+    .wordmark {
+      position: fixed;
+      z-index: 4;
+      left: 50%;
+      top: calc(50% + min(21.5vh, 205px));
+      width: min(70vw, 900px);
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .name {
+      display: block;
+      margin: 0;
+      font-size: clamp(42px, 5.8vw, 86px);
+      font-weight: 900;
+      line-height: .95;
+      letter-spacing: .15em;
+      background: linear-gradient(180deg, #ffffff 0%, #dcf4ff 25%, #58b6ff 65%, #0d5ec4 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8));
+      text-shadow: 0 0 25px rgba(22, 140, 255, .35);
+    }
+
+    .tagline {
+      display: block;
+      margin-top: 12px;
+      padding-left: .15em;
+      color: #92cde8;
+      font-size: clamp(11px, 1.2vw, 17px);
+      font-weight: 700;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      opacity: 0.85;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, .8);
+    }
+
+    .floor-glow {
+      position: fixed;
+      z-index: 2;
+      left: 50%;
+      top: calc(50% + min(36vh, 340px));
+      width: min(70vw, 900px);
+      height: 80px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(22, 140, 255, .2), transparent 70%);
+      filter: blur(20px);
+      opacity: .6;
+    }
+
+    .vignette {
+      z-index: 6;
+      pointer-events: none;
+      box-shadow: inset 0 0 150px 50px rgba(0, 0, 0, .8);
+    }
+
+    .grain {
+      z-index: 7;
+      pointer-events: none;
+      opacity: .03;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.95'/%3E%3C/svg%3E");
+      mix-blend-mode: overlay;
+    }
+
+    .loading-note {
+      position: fixed;
+      z-index: 8;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      color: rgba(141, 212, 239, .45);
+      font: 500 10px "Orbitron", sans-serif;
+      letter-spacing: .25em;
+      transition: opacity 0.6s ease;
+    }
+
+    body.ready .loading-note { opacity: 0; }
+
+    @keyframes beam-breathe {
+      0%, 100% { opacity: .55; transform: translateX(-50%) scaleX(.96); }
+      50% { opacity: .75; transform: translateX(-50%) scaleX(1.02); }
+    }
+
+    @keyframes circuit-drift {
+      to { background-position: 860px 520px; }
+    }
+
+    @keyframes star-drift {
+      to { background-position: 350px 380px, -200px 650px; }
+    }
+
+    @media (max-width: 760px), (max-height: 700px) {
+      .glass-card {
+        width: 90vw;
+        height: 85vh;
+        min-height: 0;
+      }
+      .wordmark {
+        top: 73%;
+        width: 85vw;
+      }
+      .name { font-size: clamp(34px, 8vw, 64px); }
+      .tagline { font-size: clamp(8px, 1.8vw, 13px); }
+    }
+  </style>
+</head>
+<body>
+  <main class="environment" aria-label="Voltra smart energy logo presentation">
+    <div class="circuit-field" aria-hidden="true"></div>
+    <div class="stars" aria-hidden="true"></div>
+    <div class="top-beam" aria-hidden="true"></div>
+    <div class="haze" aria-hidden="true"></div>
+    <div class="floor-glow" aria-hidden="true"></div>
+    <canvas id="webgl" aria-label="Three-dimensional shield, energy core, and interactive glass card logo presentation"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="loading-note">INITIALIZING ENERGY CORE</div>
+  </main>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    const canvas = document.querySelector("#webgl");
+    const scene = new THREE.Scene();
+    // scene.background removido para permitir transparência alpha com o fundo HTML
+    scene.fog = new THREE.FogExp2(0x030a16, 0.05);
+
+    const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, .1, 100);
+    camera.position.set(0, 0.2, 7.5);
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true,
+      powerPreference: "high-performance"
+    });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.setClearColor(0x000000, 0);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.enablePan = false;
+    controls.enableZoom = true;
+    controls.minDistance = 4.0;
+    controls.maxDistance = 11.0;
+    controls.minPolarAngle = 0.05;
+    controls.maxPolarAngle = Math.PI * 0.95;
+    controls.target.set(0, 0.48, 0);
+
+    // Iluminação cinematográfica e estúdio virtual
+    scene.add(new THREE.AmbientLight(0x0e1f38, 1.2));
+
+    const keyLight = new THREE.DirectionalLight(0xdcf6ff, 4.5);
+    keyLight.position.set(-4, 5, 4);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x1a94ff, 5.0);
+    rimLight.position.set(4, 1.5, 3);
+    scene.add(rimLight);
+
+    const backLight = new THREE.DirectionalLight(0x76e8ff, 2.5);
+    backLight.position.set(0, 4, -4);
+    scene.add(backLight);
+
+    const coreLight = new THREE.PointLight(0x00d9ff, 4.0, 6, 2);
+    coreLight.position.set(0, 0.85, 0.6);
+    scene.add(coreLight);
+
+    const specLight = new THREE.DirectionalLight(0xffffff, 3.5);
+    specLight.position.set(0, 3, 5);
+    scene.add(specLight);
+
+    // Shield Shape Definition
+    function shieldShape(scale = 1) {
+      const s = new THREE.Shape();
+      s.moveTo(0, 1.5 * scale);
+      s.bezierCurveTo(.35 * scale, 1.25 * scale, .75 * scale, 1.05 * scale, 1.2 * scale, 1.0 * scale);
+      s.lineTo(1.25 * scale, .25 * scale);
+      s.bezierCurveTo(1.22 * scale, -.6 * scale, .78 * scale, -1.15 * scale, 0, -1.55 * scale);
+      s.bezierCurveTo(-.78 * scale, -1.15 * scale, -1.22 * scale, -.6 * scale, -1.25 * scale, .25 * scale);
+      s.lineTo(-1.2 * scale, 1.0 * scale);
+      s.bezierCurveTo(-.75 * scale, 1.05 * scale, -.35 * scale, 1.25 * scale, 0, 1.5 * scale);
+      return s;
+    }
+
+    function extrude(shape, depth, bevelSize, bevelThickness, bevelSegments = 5) {
+      const geometry = new THREE.ExtrudeGeometry(shape, {
+        depth,
+        bevelEnabled: true,
+        bevelSize,
+        bevelThickness,
+        bevelSegments,
+        curveSegments: 32
+      });
+      geometry.center();
+      return geometry;
+    }
+
+    const logo = new THREE.Group();
+    logo.position.set(0, 0.85, 0);
+    scene.add(logo);
+
+    // FUNÇÕES DE CRIAÇÃO DO VIDRO E TEXTO EM 3D INTEGRADO
+    function createRoundedRectGeometry(w, h, r, depth) {
+      const shape = new THREE.Shape();
+      shape.moveTo(-w/2, -h/2 + r);
+      shape.lineTo(-w/2, h/2 - r);
+      shape.quadraticCurveTo(-w/2, h/2, -w/2 + r, h/2);
+      shape.lineTo(w/2 - r, h/2);
+      shape.quadraticCurveTo(w/2, h/2, w/2, h/2 - r);
+      shape.lineTo(w/2, -h/2 + r);
+      shape.quadraticCurveTo(w/2, -h/2, w/2 - r, -h/2);
+      shape.lineTo(-w/2 + r, -h/2);
+      shape.quadraticCurveTo(-w/2, -h/2, -w/2, -h/2 + r);
+      shape.closePath();
+      
+      return new THREE.ExtrudeGeometry(shape, {
+        depth: depth,
+        bevelEnabled: true,
+        bevelThickness: 0.015,
+        bevelSize: 0.015,
+        bevelSegments: 4,
+        curveSegments: 32
+      });
+    }
+
+    // 1. Placa de Vidro 3D (largura 4.0, altura 5.8, raio dos cantos 0.45, espessura 0.04)
+    // Ajustado para ser mais alto e mais transparente (mais claro!) para se integrar perfeitamente ao fundo
+    const glassCardGeo = createRoundedRectGeometry(4.0, 5.8, 0.45, 0.04);
+    glassCardGeo.center();
+    
+    const glassCardMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe2f7ff,          // Tom azul gelo ultra claro e luxuoso
+      transmission: 0.95,       // Transmissão física de luz quase completa
+      opacity: 0.38,            // Muito mais claro e transparente (visual glassmorphism flutuante sutil)
+      transparent: true,
+      roughness: 0.14,          // Menor rugosidade para polimento do vidro
+      metalness: 0.05,
+      ior: 1.48,
+      thickness: 0.12,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03
+    });
+    
+    const glassCard = new THREE.Mesh(glassCardGeo, glassCardMat);
+    glassCard.position.set(0, 0.0, -0.15); // Centralizado verticalmente atrás do escudo
+    logo.add(glassCard);
+
+    // 2. Contorno azul brilhante da placa de vidro (borda fina cromada de luz)
+    const contourShape = new THREE.Shape();
+    const cw = 4.0, ch = 5.8, cr = 0.45;
+    contourShape.moveTo(-cw/2, -ch/2 + cr);
+    contourShape.lineTo(-cw/2, ch/2 - cr);
+    contourShape.quadraticCurveTo(-cw/2, ch/2, -cw/2 + cr, ch/2);
+    contourShape.lineTo(cw/2 - cr, ch/2);
+    contourShape.quadraticCurveTo(cw/2, ch/2, cw/2, ch/2 - cr);
+    contourShape.lineTo(cw/2, -ch/2 + cr);
+    contourShape.quadraticCurveTo(cw/2, -ch/2, cw/2 - cr, -ch/2);
+    contourShape.lineTo(-cw/2 + cr, -ch/2);
+    contourShape.quadraticCurveTo(-cw/2, -ch/2, -cw/2, -ch/2 + cr);
+    contourShape.closePath();
+    
+    const contourGeo = new THREE.ExtrudeGeometry(contourShape, {
+      depth: 0.008,
+      bevelEnabled: true,
+      bevelThickness: 0.004,
+      bevelSize: 0.004,
+      bevelSegments: 2,
+      curveSegments: 32
+    });
+    contourGeo.center();
+    
+    const contourMat = new THREE.MeshPhysicalMaterial({
+      color: 0x8be0ff,
+      emissive: 0x097bb3,
+      emissiveIntensity: 0.75,
+      metalness: 0.8,
+      roughness: 0.1,
+      transparent: true,
+      opacity: 0.35
+    });
+    const glassContour = new THREE.Mesh(contourGeo, contourMat);
+    glassContour.position.set(0, 0.0, -0.13);
+    logo.add(glassContour);
+
+    // 3. Tipografia 3D (Textura do Canvas 2D com Efeito Shine Glow em plano transparente)
+    const textMaterial = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0.96,
+      depthWrite: false
+    });
+
+    function createTextTexture() {
+      const textCanvas = document.createElement("canvas");
+      textCanvas.width = 1024;
+      textCanvas.height = 512;
+      const ctx = textCanvas.getContext("2d");
+      ctx.clearRect(0, 0, 1024, 512);
+
+      // Texto Principal "VOLTRA"
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      
+      // Letras mais finas e elegantes (peso 600 em vez de 900) com maior letter spacing
+      ctx.font = "600 95px 'Orbitron', sans-serif";
+      ctx.letterSpacing = "10px";
+      
+      const gradient = ctx.createLinearGradient(0, 120, 0, 240);
+      gradient.addColorStop(0, "#ffffff");
+      gradient.addColorStop(0.3, "#ebf8ff");
+      gradient.addColorStop(0.7, "#6fc3ff");
+      gradient.addColorStop(1, "#187ee5");
+      
+      // Efeito de Brilho Neon (Shine Glow) na tipografia
+      ctx.shadowColor = "rgba(43, 185, 255, 0.95)";
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 0;
+      
+      ctx.fillStyle = gradient;
+      ctx.fillText("VOLTRA", 512, 190);
+
+      // Subtexto "SMART ENERGY TECHNOLOGIES" (Letras elegantes e mais finas)
+      ctx.font = "700 24px 'Orbitron', sans-serif";
+      ctx.fillStyle = "#aee5ff";
+      ctx.shadowColor = "rgba(22, 140, 255, 0.85)";
+      ctx.shadowBlur = 15;
+      ctx.shadowOffsetY = 0;
+      ctx.letterSpacing = "7px";
+      ctx.fillText("SMART ENERGY TECHNOLOGIES", 512, 290);
+
+      return new THREE.CanvasTexture(textCanvas);
+    }
+
+    function updateTextTexture() {
+      const texture = createTextTexture();
+      textMaterial.map = texture;
+      textMaterial.needsUpdate = true;
+    }
+
+    // Cria a malha para o letreiro 3D plano descido para Y=-1.48 para evitar conflitos com o escudo
+    const textPlaneGeo = new THREE.PlaneGeometry(3.6, 1.8);
+    const textPlaneMesh = new THREE.Mesh(textPlaneGeo, textMaterial);
+    textPlaneMesh.position.set(0, -1.48, 0.16);
+    logo.add(textPlaneMesh);
+    
+    // Atualiza a textura assim que as fontes do Orbitron carregarem para qualidade máxima
+    document.fonts.ready.then(() => {
+      updateTextTexture();
+    });
+
+    // 4. Campo de Estrelas (Starfield) 3D Cósmico no Fundo
+    const starGeometry = new THREE.BufferGeometry();
+    const starCount = 500;
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPositions[i * 3] = (Math.random() - 0.5) * 35;
+      starPositions[i * 3 + 1] = (Math.random() - 0.5) * 24;
+      starPositions[i * 3 + 2] = -7 - Math.random() * 25; // Profundidade do espaço
+    }
+    starGeometry.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+    const starMaterial = new THREE.PointsMaterial({
+      color: 0x82dbff,
+      size: 0.05,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const backgroundStars = new THREE.Points(starGeometry, starMaterial);
+    scene.add(backgroundStars);
+
+    // Grupo intermediário para o Escudo e o Núcleo (subidos verticalmente no card para Y=0.65)
+    const shieldGroup = new THREE.Group();
+    shieldGroup.position.set(0, 0.65, 0);
+    logo.add(shieldGroup);
+
+    // Camadas do Escudo Metálico (Shield)
+    // 1. Sombra do Escudo
+    const shieldShadow = new THREE.Mesh(
+      extrude(shieldShape(1.05), .3, .05, .05),
+      new THREE.MeshStandardMaterial({ color: 0x010408, roughness: .6, metalness: .4 })
+    );
+    shieldShadow.position.set(.06, -.08, -.3);
+    shieldGroup.add(shieldShadow);
+
+    // 2. Escudo Traseiro (Aço Escovado Azul Escuro)
+    const outerShield = new THREE.Mesh(
+      extrude(shieldShape(1), .25, .06, .06, 6),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x07152b,
+        emissive: 0x020a16,
+        emissiveIntensity: 0.5,
+        metalness: 0.95,
+        roughness: 0.22,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08
+      })
+    );
+    shieldGroup.add(outerShield);
+
+    // 3. Moldura Prateada Brilhante Cromada (Silver Rim)
+    const silverRim = new THREE.Mesh(
+      extrude(shieldShape(.91), .20, .04, .04, 6),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xd5f7ff,
+        emissive: 0x094866,
+        emissiveIntensity: .25,
+        metalness: 1.0,
+        roughness: 0.06,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.03
+      })
+    );
+    silverRim.position.z = .06;
+    shieldGroup.add(silverRim);
+
+    // 4. Detalhe Interno de Luz Azul (Glow Rim)
+    const glowRim = new THREE.Mesh(
+      extrude(shieldShape(.86), .15, .02, .02, 3),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x168cff,
+        emissive: 0x00bfff,
+        emissiveIntensity: 2.2,
+        metalness: 0.1,
+        roughness: 0.2,
+        transparent: true,
+        opacity: 0.9
+      })
+    );
+    glowRim.position.z = .11;
+    shieldGroup.add(glowRim);
+
+    // 5. Centro Metálico Escuro (Inner Plate)
+    const innerShield = new THREE.Mesh(
+      extrude(shieldShape(.83), .12, .03, .03, 5),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x020712,
+        emissive: 0x01050e,
+        emissiveIntensity: 0.3,
+        metalness: 0.9,
+        roughness: 0.28,
+        clearcoat: 0.8
+      })
+    );
+    innerShield.position.z = .14;
+    shieldGroup.add(innerShield);
+
+    // 6. Base Central de Encaixe do Núcleo
+    const shieldInset = new THREE.Mesh(
+      extrude(shieldShape(.71), .03, .02, .02, 4),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x051d38,
+        metalness: 0.6,
+        roughness: 0.32,
+        transparent: true,
+        opacity: 0.95
+      })
+    );
+    shieldInset.position.z = .21;
+    shieldGroup.add(shieldInset);
+
+    // NÚCLEO DE ENERGIA (Energy Core)
+    const core = new THREE.Group();
+    core.position.z = .28;
+    shieldGroup.add(core);
+
+    // Brilho de Fundo do Núcleo (Sprite Glow)
+    function generateGlowTexture() {
+      const glowCanvas = document.createElement("canvas");
+      glowCanvas.width = glowCanvas.height = 256;
+      const ctx = glowCanvas.getContext("2d");
+      const gradient = ctx.createRadialGradient(128, 128, 2, 128, 128, 126);
+      gradient.addColorStop(0, "rgba(235,253,255,0.98)");
+      gradient.addColorStop(.15, "rgba(76,210,255,0.75)");
+      gradient.addColorStop(.45, "rgba(22,140,255,0.22)");
+      gradient.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 256, 256);
+      return new THREE.CanvasTexture(glowCanvas);
+    }
+
+    const coreGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: generateGlowTexture(),
+      color: 0x5cdbff,
+      transparent: true,
+      opacity: .8,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }));
+    coreGlow.scale.set(2.0, 2.0, 1);
+    coreGlow.position.z = -.02;
+    core.add(coreGlow);
+
+    // Turbina Espiralada Radial (Lâminas Cromadas 3D)
+    const turbineGroup = new THREE.Group();
+    turbineGroup.position.z = .04;
+    core.add(turbineGroup);
+
+    // Forma geométrica 2D da lâmina curvada em espiral, mais larga e fina para assemelhar-se a hélices metálicas
+    const bladeShape = new THREE.Shape();
+    bladeShape.moveTo(0.12, 0.03);
+    bladeShape.quadraticCurveTo(0.32, 0.12, 0.52, 0.32);
+    bladeShape.quadraticCurveTo(0.55, 0.42, 0.45, 0.44);
+    bladeShape.quadraticCurveTo(0.32, 0.38, 0.24, 0.22);
+    bladeShape.quadraticCurveTo(0.12, 0.08, 0.08, 0.04);
+    bladeShape.closePath();
+
+    // Extrusão da lâmina fina com chanfros sutis e afiados (bevel reduzido)
+    const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, {
+      depth: 0.012,
+      bevelEnabled: true,
+      bevelThickness: 0.003,
+      bevelSize: 0.003,
+      bevelSegments: 3,
+      curveSegments: 32
+    });
+    bladeGeo.center();
+
+    // Material Metálico Cromado Prata/Azul de altíssima reflexão
+    const bladeMat = new THREE.MeshPhysicalMaterial({
+      color: 0x9be8ff,
+      emissive: 0x052e4a,
+      emissiveIntensity: .24,
+      metalness: 1.0,
+      roughness: 0.07,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02
+    });
+
+    const blades = [];
+    const bladeCount = 8;
+    for (let i = 0; i < bladeCount; i++) {
+      const blade = new THREE.Mesh(bladeGeo, bladeMat);
+      blade.rotation.z = (i * Math.PI * 2) / bladeCount;
+      blade.position.z = (i % 2) * .015; // Ligeiro desnível 3D
+      turbineGroup.add(blade);
+      blades.push(blade);
+    }
+
+    // Anel Metálico que envolve a turbina
+    const turbineRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.52, 0.03, 12, 64),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x5be3ff,
+        emissive: 0x0a6da8,
+        emissiveIntensity: .3,
+        metalness: .95,
+        roughness: .08,
+        clearcoat: 1.0
+      })
+    );
+    turbineRing.position.z = -.01;
+    core.add(turbineRing);
+
+    // Núcleo Translúcido Externo (Core Shell)
+    const coreShell = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(.32, 4),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x22beeb,
+        emissive: 0x057cb7,
+        emissiveIntensity: .55,
+        metalness: .22,
+        roughness: .06,
+        clearcoat: 1.0,
+        transmission: .22,
+        thickness: .6
+      })
+    );
+    coreShell.position.z = .16;
+    core.add(coreShell);
+
+    // Ponto Central Super Luminoso (Energy Core Sphere)
+    const coreCenter = new THREE.Mesh(
+      new THREE.SphereGeometry(.095, 32, 32),
+      new THREE.MeshBasicMaterial({ color: 0xe5faff })
+    );
+    coreCenter.position.z = .26;
+    core.add(coreCenter);
+
+    // Raios Elétricos Procedimentais (Lightning Sparks)
+    const lightningMaterial = new THREE.LineBasicMaterial({
+      color: 0x7be8ff,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending
+    });
+
+    const lightningGroup = new THREE.Group();
+    lightningGroup.position.z = .18;
+    core.add(lightningGroup);
+
+    const lightningRays = [];
+    const rayCount = 4;
+    
+    const segmentCount = 6;
+    const vertexCount = segmentCount + 1;
+
+    // Inicializa as linhas dos raios com buffers de tamanho estático pré-alocados para evitar recriação de recursos de GPU no render loop
+    for(let i = 0; i < rayCount; i++) {
+      const geom = new THREE.BufferGeometry();
+      const posArray = new Float32Array(vertexCount * 3);
+      geom.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+      
+      const line = new THREE.Line(geom, lightningMaterial);
+      lightningGroup.add(line);
+      lightningRays.push(line);
+    }
+
+    // Partículas de poeira 3D flutuando suavemente
+    const particleGeometry = new THREE.BufferGeometry();
+    const particleCount = 140;
+    const particlePositions = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = .52 + Math.random() * 1.15;
+      particlePositions[i * 3] = Math.cos(angle) * radius;
+      particlePositions[i * 3 + 1] = Math.sin(angle) * radius * .85;
+      particlePositions[i * 3 + 2] = .2 + Math.random() * .6;
+    }
+    particleGeometry.setAttribute("position", new THREE.BufferAttribute(particlePositions, 3));
+    const particles = new THREE.Points(
+      particleGeometry,
+      new THREE.PointsMaterial({
+        color: 0x80e7ff,
+        size: .02,
+        transparent: true,
+        opacity: .6,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    core.add(particles);
+
+    // Orbiting micro nodes (Nós de energia secundários)
+    const orbitNodes = [];
+    for (let i = 0; i < 3; i++) {
+      const node = new THREE.Mesh(
+        new THREE.SphereGeometry(.03, 16, 16),
+        new THREE.MeshBasicMaterial({ color: i % 2 ? 0xe5fcff : 0x4dd9ff })
+      );
+      node.userData.phase = (i / 3) * Math.PI * 2;
+      node.position.z = .2;
+      core.add(node);
+      orbitNodes.push(node);
+    }
+
+    // Pós-processamento de UnrealBloomPass (Compositor de Efeitos) com renderTarget RGBA para preservar o canal Alpha
+    const renderTarget = new THREE.WebGLRenderTarget(innerWidth, innerHeight, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+      type: THREE.HalfFloatType
+    });
+    const composer = new EffectComposer(renderer, renderTarget);
+    composer.addPass(new RenderPass(scene, camera));
+    
+    // Parâmetros de bloom refinados para glow volumétrico suave nas partes elétricas/emissivas
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(innerWidth, innerHeight), 
+      0.48,  // Intensidade suave (Bloom Strength)
+      0.65,  // Raio de dispersão médio (Bloom Radius)
+      0.22   // Limite (Threshold) para brilhar apenas elementos de emissão forte
+    );
+    composer.addPass(bloomPass);
+
+    // Captura e controle de interatividade do mouse
+    const mouse = new THREE.Vector2();
+    addEventListener("pointermove", (event) => {
+      mouse.x = (event.clientX / innerWidth - .5) * 2;
+      mouse.y = (event.clientY / innerHeight - .5) * 2;
+    });
+
+    const clock = new THREE.Clock();
+    let elapsed = 0;
+
+    function fitLogo() {
+      const compact = innerWidth < 760 || innerHeight < 700;
+      const aspectScale = Math.min(1, innerWidth / 1050, innerHeight / 820);
+      logo.scale.setScalar(Math.max(compact ? .52 : .56, aspectScale * .68));
+      logo.position.y = compact ? .72 : .82;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      elapsed += Math.min(clock.getDelta(), .04);
+
+      controls.update();
+
+      // Efeito de interpolação suave para paralaxe interativa
+      const targetY = mouse.x * .12;
+      const targetX = -.03 - mouse.y * .05;
+      logo.rotation.y += (targetY - logo.rotation.y) * .035;
+      logo.rotation.x += (targetX - logo.rotation.x) * .035;
+      logo.rotation.z = Math.sin(elapsed * .4) * .006;
+      logo.position.y += Math.sin(elapsed * .8) * .0003;
+
+      // Move a specLight dinamicamente de acordo com o mouse para correr reflexos especulares cromados pelas pás
+      specLight.position.x = mouse.x * 4.0;
+      specLight.position.y = 3 - mouse.y * 3.0;
+
+      // Animação de rotação e pulsação dos elementos do núcleo
+      coreShell.rotation.x = elapsed * .18;
+      coreShell.rotation.y = -elapsed * .24;
+      
+      // Rotação suave da turbina radial
+      turbineGroup.rotation.z += 0.008;
+      particles.rotation.z = elapsed * .035;
+      
+      // Rotação sutil das estrelas 3D no espaço de fundo
+      backgroundStars.rotation.z = elapsed * 0.003;
+
+      // Atualiza os raios elétricos procedimentais a cada frame usando o BufferAttribute estático pré-alocado ( Lightning effect otimizado )
+      if (elapsed > 0) {
+        lightningRays.forEach((ray, index) => {
+          const startPt = new THREE.Vector3(0, 0, .26);
+          const angle = (index * Math.PI * 2 / rayCount) + elapsed * 1.5;
+          const endPt = new THREE.Vector3(Math.cos(angle) * 0.52, Math.sin(angle) * 0.52, 0);
+          
+          const posAttr = ray.geometry.attributes.position;
+          const posArray = posAttr.array;
+          
+          posArray[0] = startPt.x;
+          posArray[1] = startPt.y;
+          posArray[2] = startPt.z;
+          
+          for(let i = 1; i < segmentCount; i++) {
+            const t = i / segmentCount;
+            const pt = new THREE.Vector3().lerpVectors(startPt, endPt, t);
+            
+            // Adiciona ruído elétrico perpendicular
+            pt.x += (Math.random() - 0.5) * 0.09;
+            pt.y += (Math.random() - 0.5) * 0.09;
+            pt.z += (Math.random() - 0.5) * 0.03;
+            
+            posArray[i * 3] = pt.x;
+            posArray[i * 3 + 1] = pt.y;
+            posArray[i * 3 + 2] = pt.z;
+          }
+          
+          posArray[segmentCount * 3] = endPt.x;
+          posArray[segmentCount * 3 + 1] = endPt.y;
+          posArray[segmentCount * 3 + 2] = endPt.z;
+          
+          posAttr.needsUpdate = true;
+        });
+      }
+
+      // Órbita dos nós secundários
+      orbitNodes.forEach((node, index) => {
+        const angle = elapsed * (index % 2 ? -.8 : .9) + node.userData.phase;
+        const radius = .4 + (index % 2) * .08;
+        node.position.x = Math.cos(angle) * radius;
+        node.position.y = Math.sin(angle) * radius;
+      });
+
+      // Pulsação suave do brilho do núcleo
+      const pulse = 1 + Math.sin(elapsed * 2.5) * .02;
+      coreGlow.scale.set(2.0 * pulse, 2.0 * pulse, 1);
+      coreGlow.material.opacity = .75 + Math.sin(elapsed * 2.5) * .05;
+      coreLight.intensity = 4.0 + Math.sin(elapsed * 2.5) * .5;
+
+      // Renderização com pós-processamento de Bloom
+      renderer.clear();
+      composer.render();
+    }
+
+    function resize() {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+      composer.setSize(innerWidth, innerHeight);
+      fitLogo();
+    }
+
+    addEventListener("resize", resize);
+    fitLogo();
+    animate();
+
+    // Remove tela de loading quando fontes estiverem prontas
+    document.fonts.ready.finally(() => document.body.classList.add("ready"));
+  </script>
+</body>
+</html>

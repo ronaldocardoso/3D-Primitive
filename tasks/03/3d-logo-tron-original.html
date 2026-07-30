@@ -1,0 +1,268 @@
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TRON: Legacy Identity Disc</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+:root{--glow:#00e5ff}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#000;overflow:hidden;font-family:'Orbitron',monospace}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;top:24px;left:24px;color:#c8faff;z-index:10;pointer-events:none;text-shadow:0 0 12px var(--glow),0 0 32px var(--glow);mix-blend-mode:screen}
+.hud h1{font-size:clamp(22px,3vw,38px);letter-spacing:0.18em;font-weight:700;margin-bottom:6px}
+.hud p{font-size:12px;opacity:0.8;letter-spacing:0.08em;margin-bottom:10px}
+.hud .status{font-size:11px;padding:6px 10px;border:1px solid rgba(200,250,255,0.3);background:rgba(0,20,30,0.4);backdrop-filter:blur(6px);display:inline-block;letter-spacing:0.12em}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 40%,rgba(0,0,0,0.8) 100%);z-index:5}
+@media(max-width:600px){.hud{top:14px;left:14px}.hud p{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <h1>IDENTITY DISC</h1>
+  <p>DRAG to orbit • CLICK to activate • PRESS C to swap user</p>
+  <div class="status"><span id="mode">STANDBY</span> • <span id="col">USER (BLUE)</span></div>
+</div>
+<div class="vignette"></div>
+<script async src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+const canvas = document.getElementById('c');
+const modeEl = document.getElementById('mode');
+const colEl = document.getElementById('col');
+
+let width = window.innerWidth;
+let height = window.innerHeight;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+scene.fog = new THREE.FogExp2(0x000000, 0.028);
+
+const camera = new THREE.PerspectiveCamera(58, width/height, 0.1, 100);
+camera.position.set(0, 1.2, 3.2);
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+renderer.setSize(width, height);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 1.8;
+controls.maxDistance = 7;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.6;
+controls.target.set(0,0,0);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(width, height), 1.35, 0.6, 0.02);
+composer.addPass(bloom);
+
+// Lights
+scene.add(new THREE.HemisphereLight(0x0a4060, 0x000000, 0.4));
+const point = new THREE.PointLight(0x00e5ff, 2.2, 12, 2);
+point.position.set(0,0.2,0);
+scene.add(point);
+
+// Grid floor
+const grid = new THREE.GridHelper(24, 48, 0x00e5ff, 0x00334a);
+grid.position.y = -1.8;
+grid.material.opacity = 0.18;
+grid.material.transparent = true;
+scene.add(grid);
+
+// Star particles
+const starsGeo = new THREE.BufferGeometry();
+const starCount = 800;
+const starPos = new Float32Array(starCount*3);
+for(let i=0;i<starCount;i++){
+  const r = 15 + Math.random()*20;
+  const th = Math.random()*Math.PI*2;
+  const y = (Math.random()-0.5)*12;
+  starPos[i*3]=Math.cos(th)*r;
+  starPos[i*3+1]=y;
+  starPos[i*3+2]=Math.sin(th)*r;
+}
+starsGeo.setAttribute('position', new THREE.BufferAttribute(starPos,3));
+const stars = new THREE.Points(starsGeo, new THREE.PointsMaterial({color:0x0a4a6a,size:0.03,transparent:true,opacity:0.6}));
+scene.add(stars);
+
+// Disc
+const disc = new THREE.Group();
+scene.add(disc);
+
+const tronBlue = new THREE.Color(0x00e5ff);
+const tronOrange = new THREE.Color(0xff5a00);
+let isBlue = true;
+
+const bodyMat = new THREE.MeshPhysicalMaterial({
+  color:0x04050a, metalness:0.95, roughness:0.18, clearcoat:1, clearcoatRoughness:0.08, sheen:1, sheenRoughness:0.3, sheenColor:0x001e2e
+});
+const glassMat = new THREE.MeshPhysicalMaterial({
+  color:0x020308, transmission:0.98, thickness:0.3, ior:1.45, roughness:0.04, metalness:0, transparent:true, opacity:0.35
+});
+
+const main = new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.055,84), bodyMat);
+disc.add(main);
+const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.95,0.95,0.075,84), glassMat);
+disc.add(glass);
+
+function ring(r,t,c){
+  const m = new THREE.MeshStandardMaterial({color:0x000000,emissive:c,emissiveIntensity:3.2,metalness:1,roughness:0.25});
+  const mesh = new THREE.Mesh(new THREE.TorusGeometry(r,t,20,128), m);
+  mesh.rotation.x = Math.PI/2;
+  return mesh;
+}
+const outer = ring(0.998,0.024,tronBlue);
+const mid1 = ring(0.78,0.018,tronBlue);
+const mid2 = ring(0.645,0.018,tronBlue);
+const inner = ring(0.235,0.016,tronBlue);
+disc.add(outer,mid1,mid2,inner);
+
+const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.215,0.215,0.09,48), new THREE.MeshStandardMaterial({color:0x0a0e14,metalness:1,roughness:0.2,emissive:0x002230,emissiveIntensity:0.8}));
+disc.add(hub);
+
+// radial spokes
+const spokeMat = new THREE.MeshBasicMaterial({color:tronBlue,transparent:true,opacity:0.22});
+const spokeGeo = new THREE.BoxGeometry(0.006,0.018,0.7); spokeGeo.translate(0,0,0.35);
+for(let i=0;i<12;i++){
+  const s = new THREE.Mesh(spokeGeo, spokeMat);
+  s.position.y = 0.031;
+  s.rotation.y = i*Math.PI/6;
+  disc.add(s);
+}
+
+// LASER RAYONS
+const rays = new THREE.Group();
+disc.add(rays);
+const rayMat = new THREE.MeshBasicMaterial({color:tronBlue, transparent:true, opacity:0.92, blending:THREE.AdditiveBlending, depthWrite:false});
+const rayGeo = new THREE.CylinderGeometry(0.003,0.019,1,6,1,true);
+rayGeo.translate(0,0.5,0);
+rayGeo.rotateX(Math.PI/2);
+
+const RAY_COUNT = 48;
+for(let i=0;i<RAY_COUNT;i++){
+  const a = i/RAY_COUNT*Math.PI*2;
+  const r = new THREE.Mesh(rayGeo, rayMat);
+  r.position.x = Math.cos(a)*1.015;
+  r.position.z = Math.sin(a)*1.015;
+  r.rotation.y = Math.PI/2 - a;
+  r.userData.base = a;
+  rays.add(r);
+}
+for(let i=0;i<RAY_COUNT;i++){
+  const a = (i+0.5)/RAY_COUNT*Math.PI*2;
+  const r = new THREE.Mesh(rayGeo, rayMat.clone());
+  r.scale.set(0.7,0.7,0.7);
+  r.position.x = Math.cos(a)*0.65;
+  r.position.z = Math.sin(a)*0.65;
+  r.position.y = 0.01;
+  r.rotation.y = Math.PI/2 - a;
+  r.userData.base = a;
+  rays.add(r);
+}
+
+// core glow sprite
+const glowCanvas = document.createElement('canvas'); glowCanvas.width=256; glowCanvas.height=256;
+const gtx = glowCanvas.getContext('2d');
+const grd = gtx.createRadialGradient(128,128,0,128,128,128);
+grd.addColorStop(0,'rgba(0,229,255,1)');grd.addColorStop(0.2,'rgba(0,229,255,0.8)');grd.addColorStop(0.4,'rgba(0,229,255,0.25)');grd.addColorStop(1,'rgba(0,229,255,0)');
+gtx.fillStyle=grd; gtx.fillRect(0,0,256,256);
+const glowTex = new THREE.CanvasTexture(glowCanvas);
+const glowSprite = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:tronBlue,blending:THREE.AdditiveBlending,transparent:true,opacity:0.65}));
+glowSprite.scale.set(3.2,3.2,1); glowSprite.position.y=0.02;
+disc.add(glowSprite);
+
+let battle = false;
+
+function setColor(blue){
+  isBlue = blue;
+  const c = blue?tronBlue:tronOrange;
+  [outer,mid1,mid2,inner].forEach(m=>m.material.emissive.copy(c));
+  hub.material.emissive.copy(c.clone().multiplyScalar(0.15));
+  rayMat.color.copy(c);
+  rays.children.forEach(r=>r.material.color.copy(c));
+  point.color.copy(c);
+  glowSprite.material.color.copy(c);
+  spokeMat.color.copy(c);
+  document.documentElement.style.setProperty('--glow','#'+c.getHexString());
+  colEl.textContent = blue?'USER (BLUE)':'CLU (ORANGE)';
+  gtx.clearRect(0,0,256,256);
+  const g2 = gtx.createRadialGradient(128,128,0,128,128,128);
+  const rgb = `rgb(${Math.round(c.r*255)},${Math.round(c.g*255)},${Math.round(c.b*255)})`;
+  g2.addColorStop(0,rgb);
+  g2.addColorStop(0.2,rgb.replace('rgb','rgba').replace(')',',0.8)'));
+  g2.addColorStop(0.4,rgb.replace('rgb','rgba').replace(')',',0.25)'));
+  g2.addColorStop(1,'rgba(0,0,0,0)');
+  gtx.fillStyle=g2; gtx.fillRect(0,0,256,256); glowTex.needsUpdate=true;
+}
+setColor(true);
+
+function toggleBattle(){
+  battle = !battle;
+  modeEl.textContent = battle?'COMBAT ACTIVE':'STANDBY';
+  bloom.strength = battle?2.1:1.35;
+  controls.autoRotateSpeed = battle?2.2:0.6;
+}
+
+window.addEventListener('click',()=>toggleBattle());
+window.addEventListener('keydown',e=>{ if(e.key.toLowerCase()==='c') setColor(!isBlue); });
+
+window.addEventListener('resize',()=>{
+  width=innerWidth; height=innerHeight;
+  camera.aspect=width/height; camera.updateProjectionMatrix();
+  renderer.setSize(width,height); composer.setSize(width,height);
+});
+
+const clock = new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  disc.rotation.y += battle?0.09:0.015;
+  disc.rotation.x = Math.sin(t*0.4)*0.06;
+  disc.position.y = Math.sin(t*0.9)*0.08;
+
+  const pulse = 1 + Math.sin(t*2.2)*0.08;
+  [outer,mid1,mid2,inner].forEach((m,i)=>{ m.material.emissiveIntensity = (battle?4.5:3.0) + Math.sin(t*3+i)*0.4; });
+  hub.rotation.y = -t*0.5;
+
+  rays.children.forEach((r,i)=>{
+    const isOuter = i < RAY_COUNT;
+    const base = battle? (isOuter?3.4:2.2) : (isOuter?1.7:1.1);
+    const wob = Math.sin(t*4 + r.userData.base*3 + i*0.2)*0.35 + 0.65;
+    r.scale.z = base * wob * pulse;
+    r.material.opacity = (battle?0.95:0.75) * wob;
+  });
+
+  glowSprite.material.opacity = battle?0.9:0.6;
+  glowSprite.scale.setScalar(battle?4.2:3.2 + Math.sin(t*2)*0.1);
+
+  point.intensity = (battle?3.0:2.0) + Math.sin(t*5)*0.2;
+
+  stars.rotation.y = t*0.01;
+
+  controls.update();
+  composer.render();
+}
+animate();
+</script>
+</body>
+</html>

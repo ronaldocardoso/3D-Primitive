@@ -1,0 +1,1552 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#02060b">
+  <meta name="description" content="A cinematic, procedural Identity Disc WebGL experience.">
+  <title>Identity Disc — Energy System</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Orbitron:wght@400;500;600&display=swap');
+
+    :root {
+      --energy: #19e6ff;
+      --energy-rgb: 25, 230, 255;
+      --ink: #e9fdff;
+      --muted: #7ea5ad;
+      --panel: rgba(4, 13, 20, .58);
+      --line: rgba(var(--energy-rgb), .3);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+
+    body {
+      background: #020509;
+      color: var(--ink);
+      font-family: Inter, system-ui, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 43%, transparent 18%, rgba(0, 3, 8, .18) 47%, rgba(0, 2, 5, .76) 100%),
+        linear-gradient(180deg, rgba(3, 14, 25, .12), rgba(0, 0, 0, .24));
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: .16;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.38'/%3E%3C/svg%3E");
+      mix-blend-mode: soft-light;
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      outline: none;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #scene:active { cursor: grabbing; }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      padding: clamp(18px, 3vw, 42px);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .brand { grid-column: 1; grid-row: 1; align-self: start; }
+
+    .eyebrow,
+    .readout-label,
+    .instruction,
+    .system-id,
+    .meter-value {
+      font-family: Orbitron, monospace;
+      text-transform: uppercase;
+      letter-spacing: .2em;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--energy);
+      font-size: 9px;
+      font-weight: 500;
+      text-shadow: 0 0 16px rgba(var(--energy-rgb), .8);
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Orbitron, monospace;
+      font-size: clamp(22px, 2.8vw, 42px);
+      font-weight: 500;
+      line-height: .98;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      text-shadow: 0 0 28px rgba(var(--energy-rgb), .22);
+    }
+
+    .system-id {
+      margin-top: 11px;
+      color: rgba(208, 241, 246, .42);
+      font-size: 7px;
+      letter-spacing: .26em;
+    }
+
+    .telemetry {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
+      width: min(245px, 42vw);
+    }
+
+    .panel {
+      position: relative;
+      border: 1px solid var(--line);
+      background: linear-gradient(135deg, rgba(var(--energy-rgb), .055), var(--panel) 44%, rgba(0, 5, 10, .34));
+      box-shadow: inset 0 0 26px rgba(var(--energy-rgb), .035), 0 12px 42px rgba(0, 0, 0, .24);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .panel::before,
+    .panel::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-color: var(--energy);
+      filter: drop-shadow(0 0 5px rgba(var(--energy-rgb), .7));
+    }
+
+    .panel::before { top: -1px; left: -1px; border-top: 1px solid; border-left: 1px solid; }
+    .panel::after { right: -1px; bottom: -1px; border-right: 1px solid; border-bottom: 1px solid; }
+
+    .telemetry .panel { padding: 14px 15px 13px; }
+
+    .readout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(var(--energy-rgb), .09);
+    }
+
+    .readout:last-of-type { border-bottom: 0; }
+    .readout-label { color: var(--muted); font-size: 7px; }
+
+    .readout-value {
+      color: #e9fdff;
+      font-family: Orbitron, monospace;
+      font-size: 9px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      text-shadow: 0 0 10px rgba(var(--energy-rgb), .45);
+    }
+
+    .state-dot {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: var(--energy);
+      box-shadow: 0 0 10px var(--energy);
+      animation: status-pulse 1.8s ease-in-out infinite;
+    }
+
+    .meter-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-top: 12px;
+    }
+
+    .meter-value { color: var(--energy); font-size: 9px; }
+
+    .meter {
+      height: 3px;
+      margin-top: 7px;
+      overflow: hidden;
+      background: rgba(184, 229, 237, .1);
+    }
+
+    .meter-fill {
+      width: 10%;
+      height: 100%;
+      background: linear-gradient(90deg, rgba(var(--energy-rgb), .28), var(--energy));
+      box-shadow: 0 0 13px var(--energy);
+      transition: width .12s linear;
+    }
+
+    .instructions {
+      grid-column: 1 / span 2;
+      grid-row: 3;
+      align-self: end;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .instructions .panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px 18px;
+      max-width: 620px;
+      padding: 11px 14px;
+    }
+
+    .instruction { color: rgba(193, 228, 235, .58); font-size: 7px; white-space: nowrap; }
+    .instruction b { color: var(--energy); font-weight: 500; }
+
+    .coordinates {
+      color: rgba(178, 220, 228, .26);
+      font-family: Orbitron, monospace;
+      font-size: 7px;
+      letter-spacing: .14em;
+      line-height: 1.7;
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .reticle {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      z-index: 4;
+      width: min(50vw, 590px);
+      aspect-ratio: 1;
+      translate: -50% -50%;
+      border: 1px solid rgba(var(--energy-rgb), .025);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .reticle::before,
+    .reticle::after {
+      content: "";
+      position: absolute;
+      inset: 9%;
+      border: 1px dashed rgba(var(--energy-rgb), .035);
+      border-radius: 50%;
+    }
+
+    .reticle::after { inset: 48%; border-style: solid; opacity: .7; }
+
+    .notice {
+      position: fixed;
+      left: 50%;
+      top: 16%;
+      z-index: 6;
+      min-width: 190px;
+      padding: 10px 15px;
+      translate: -50% -10px;
+      border: 1px solid var(--line);
+      background: rgba(3, 12, 18, .72);
+      color: var(--energy);
+      font-family: Orbitron, monospace;
+      font-size: 8px;
+      letter-spacing: .2em;
+      text-align: center;
+      text-transform: uppercase;
+      opacity: 0;
+      transform: scale(.98);
+      transition: opacity .25s ease, translate .25s ease, transform .25s ease;
+      pointer-events: none;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 0 28px rgba(var(--energy-rgb), .12);
+    }
+
+    .notice.visible { opacity: 1; translate: -50% 0; transform: scale(1); }
+
+    .loading {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      background: #02060b;
+      transition: opacity .65s ease, visibility .65s ease;
+    }
+
+    .loading.hidden { opacity: 0; visibility: hidden; }
+
+    .loader-mark {
+      width: 44px;
+      aspect-ratio: 1;
+      border: 1px solid rgba(var(--energy-rgb), .18);
+      border-top-color: var(--energy);
+      border-radius: 50%;
+      box-shadow: 0 0 22px rgba(var(--energy-rgb), .18);
+      animation: spin 1.2s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes status-pulse { 50% { opacity: .35; transform: scale(.75); } }
+
+    @media (max-width: 720px) {
+      .hud { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
+      .brand { grid-column: 1; }
+      .telemetry { grid-column: 1; grid-row: 2; align-self: end; justify-self: start; width: min(225px, 65vw); margin-bottom: 84px; }
+      .telemetry .panel { padding: 10px 12px; }
+      .readout { padding: 5px 0; }
+      .system-id, .coordinates { display: none; }
+      .instructions { grid-column: 1; }
+      .instructions .panel { max-width: 100%; gap: 7px 12px; padding: 9px 11px; }
+      .instruction { font-size: 6px; }
+      .reticle { width: 82vw; }
+    }
+
+    @media (max-height: 590px) and (orientation: landscape) {
+      .telemetry { align-self: start; }
+      .meter-head, .meter { display: none; }
+      .instructions .panel { max-width: 520px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .state-dot, .loader-mark { animation-duration: 3s; }
+      .notice, .loading { transition-duration: .1s; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" aria-label="Interactive three-dimensional energy disc"></canvas>
+
+  <div class="loading" id="loading" aria-hidden="true"><div class="loader-mark"></div></div>
+  <div class="reticle" aria-hidden="true"></div>
+
+  <main class="hud" aria-live="polite">
+    <header class="brand">
+      <h1>Identity<br>Disc</h1>
+      <div class="system-id">IS-03 // NEURAL ENERGY ARRAY</div>
+    </header>
+
+    <aside class="telemetry">
+      <div class="panel">
+        <div class="readout">
+          <span class="readout-label">Energy state</span>
+          <span class="readout-value"><i class="state-dot"></i><span id="stateName">Idle</span></span>
+        </div>
+        <div class="readout">
+          <span class="readout-label">Spectrum</span>
+          <span class="readout-value" id="colorName">Cyan</span>
+        </div>
+        <div class="meter-head">
+          <span class="readout-label">Core output</span>
+          <span class="meter-value" id="energyValue">10%</span>
+        </div>
+        <div class="meter" aria-hidden="true"><div class="meter-fill" id="meterFill"></div></div>
+      </div>
+    </aside>
+
+    <footer class="instructions">
+      <div class="panel">
+        <span class="instruction"><b>Drag</b> — Rotate</span>
+        <span class="instruction"><b>Scroll</b> — Zoom</span>
+        <span class="instruction"><b>Click disc</b> — Energy</span>
+        <span class="instruction"><b>C</b> — Color</span>
+        <span class="instruction"><b>R</b> — Reset view</span>
+      </div>
+      <div class="coordinates">Grid 07-19<br>Object locked</div>
+    </footer>
+  </main>
+
+  <div class="notice" id="notice">Spectrum // Cyan</div>
+
+  <script async src="https://unpkg.com/es-module-shims@1.10.0/dist/es-module-shims.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.168.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.168.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    // 1. Imports
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // 2. Configuration
+    const TAU = Math.PI * 2;
+    const isCompact = matchMedia('(max-width: 720px)').matches;
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const NEUTRAL_TILT_X = THREE.MathUtils.degToRad(-7);
+    const NEUTRAL_TILT_Y = THREE.MathUtils.degToRad(25);
+    const NEUTRAL_TILT_Z = THREE.MathUtils.degToRad(-2.5);
+    const CHARGE_SEQUENCE_DURATION = .82;
+    const OVERDRIVE_TRANSITION_DURATION = .48;
+    const stateProfiles = [
+      { name: 'IDLE', energy: .1, speed: .18, lasers: 0, particles: .14, bloom: .5, light: 1.15 },
+      { name: 'CHARGING', energy: .5, speed: .78, lasers: .54, particles: .58, bloom: .6, light: 1.9 },
+      { name: 'OVERDRIVE', energy: 1, speed: 1.5, lasers: 1, particles: 1, bloom: .7, light: 2.4 }
+    ];
+    const palettes = [
+      { name: 'CYAN', css: '#19e6ff', color: new THREE.Color(0x19e6ff) },
+      { name: 'RED-ORANGE', css: '#ff4b1f', color: new THREE.Color(0xff4b1f) },
+      { name: 'VIOLET', css: '#a267ff', color: new THREE.Color(0xa267ff) },
+      { name: 'ELECTRIC GREEN', css: '#66ff8a', color: new THREE.Color(0x66ff8a) },
+      { name: 'WHITE-BLUE', css: '#c6f5ff', color: new THREE.Color(0xc6f5ff) }
+    ];
+
+    const canvas = document.querySelector('#scene');
+    const loadingEl = document.querySelector('#loading');
+    const stateNameEl = document.querySelector('#stateName');
+    const colorNameEl = document.querySelector('#colorName');
+    const energyValueEl = document.querySelector('#energyValue');
+    const meterFillEl = document.querySelector('#meterFill');
+    const noticeEl = document.querySelector('#notice');
+
+    let viewportWidth = innerWidth;
+    let viewportHeight = innerHeight;
+    let stateIndex = 0;
+    let paletteIndex = 0;
+    let currentEnergy = stateProfiles[0].energy;
+    let currentSpeed = stateProfiles[0].speed;
+    let currentLaserPower = stateProfiles[0].lasers;
+    let currentParticlePower = stateProfiles[0].particles;
+    let resetRequested = false;
+    let isPageHidden = false;
+    let noticeTimer = 0;
+    let shockwaveProgress = 2;
+    let transitionLocked = false;
+    let returningToIdle = false;
+    let returnElapsed = 0;
+    let chargeElapsed = 0;
+    let releaseElapsed = 1;
+    let coreCompression = 0;
+    let mechanicalActivation = 0;
+    let energyTravelProgress = 0;
+    let releasePulse = 0;
+    let particleBurst = 0;
+    let emissionCrownVelocity = 0;
+    let frameId = 0;
+
+    const energyColor = palettes[0].color.clone();
+    const targetEnergyColor = palettes[0].color.clone();
+    const pointer = new THREE.Vector2();
+    const pointerTarget = new THREE.Vector2();
+    const rayPointer = new THREE.Vector2();
+    const neutralCameraPosition = new THREE.Vector3(0, .2, 6.35);
+    const neutralTarget = new THREE.Vector3(0, .08, 0);
+
+    // 3. Renderer
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: !isCompact,
+      alpha: false,
+      powerPreference: 'high-performance'
+    });
+    renderer.setSize(viewportWidth, viewportHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, isCompact ? 1.45 : 1.85));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = !isCompact;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    // 4. Scene
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x02060b);
+    scene.fog = new THREE.FogExp2(0x02060b, .053);
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const environmentTexture = pmremGenerator.fromScene(new RoomEnvironment(), .04).texture;
+    scene.environment = environmentTexture;
+    pmremGenerator.dispose();
+
+    // 5. Camera
+    const camera = new THREE.PerspectiveCamera(42, viewportWidth / viewportHeight, .1, 80);
+    camera.position.copy(neutralCameraPosition);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = .055;
+    controls.enablePan = false;
+    controls.minDistance = 4.4;
+    controls.maxDistance = 8.4;
+    controls.minPolarAngle = Math.PI * .27;
+    controls.maxPolarAngle = Math.PI * .73;
+    controls.rotateSpeed = .48;
+    controls.zoomSpeed = .72;
+    controls.target.copy(neutralTarget);
+    controls.update();
+
+    // 6. Post-processing
+    const composer = new EffectComposer(renderer);
+    composer.setPixelRatio(Math.min(devicePixelRatio, isCompact ? 1.1 : 1.5));
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(viewportWidth, viewportHeight),
+      stateProfiles[0].bloom,
+      .52,
+      .87
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    // 7. Lights
+    scene.add(new THREE.AmbientLight(0x07131c, .28));
+
+    const keyLight = new THREE.SpotLight(0xa7ddff, 12, 24, Math.PI * .22, .78, 1.4);
+    keyLight.position.set(-4.5, 5.8, 5.5);
+    keyLight.target.position.set(0, .1, 0);
+    keyLight.castShadow = !isCompact;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    scene.add(keyLight, keyLight.target);
+
+    const edgeLight = new THREE.DirectionalLight(0x2f82bd, 3.15);
+    edgeLight.position.set(4, 1.6, -3);
+    scene.add(edgeLight);
+
+    const frontalFill = new THREE.PointLight(0x8bcde8, 1.85, 12, 2);
+    frontalFill.position.set(0, 0, 4.2);
+    scene.add(frontalFill);
+
+    const metalLiftLight = new THREE.PointLight(0x76a9c0, 3.2, 10, 2);
+    metalLiftLight.position.set(-2.8, 2.1, 3.4);
+    scene.add(metalLiftLight);
+
+    const energyLight = new THREE.PointLight(energyColor, stateProfiles[0].light, 8, 1.8);
+    energyLight.position.set(0, .05, 1.1);
+    scene.add(energyLight);
+
+    const floorEnergyLight = new THREE.PointLight(energyColor, .8, 6, 2);
+    floorEnergyLight.position.set(0, -1.18, .4);
+    scene.add(floorEnergyLight);
+
+    // Shared material registries make palette transitions inexpensive.
+    const energyMaterials = [];
+    const metalMaterials = [];
+    const raycastTargets = [];
+    const mechanicalRotors = [];
+    const counterRotors = [];
+    const energyNodes = [];
+
+    const metalDark = new THREE.MeshPhysicalMaterial({
+      color: 0x0b1118,
+      metalness: .98,
+      roughness: .27,
+      clearcoat: .62,
+      clearcoatRoughness: .2,
+      envMapIntensity: .85
+    });
+    const metalMid = new THREE.MeshPhysicalMaterial({
+      color: 0x222d38,
+      metalness: .96,
+      roughness: .24,
+      clearcoat: .68,
+      clearcoatRoughness: .16,
+      envMapIntensity: 1.05
+    });
+    const metalBlack = new THREE.MeshStandardMaterial({
+      color: 0x05090e,
+      metalness: .94,
+      roughness: .38,
+      envMapIntensity: .55
+    });
+    metalMaterials.push(metalDark, metalMid, metalBlack);
+
+    function createEnergyMaterial(intensity = 2, opacity = 1) {
+      const material = new THREE.MeshStandardMaterial({
+        color: 0x071219,
+        emissive: energyColor.clone(),
+        emissiveIntensity: intensity,
+        metalness: .45,
+        roughness: .25,
+        transparent: opacity < 1,
+        opacity,
+        blending: opacity < 1 ? THREE.AdditiveBlending : THREE.NormalBlending,
+        depthWrite: opacity >= 1,
+        toneMapped: true
+      });
+      material.userData.baseIntensity = intensity;
+      energyMaterials.push(material);
+      return material;
+    }
+
+    function createAdditiveMaterial(opacity = .55) {
+      const material = new THREE.MeshBasicMaterial({
+        color: energyColor.clone(),
+        transparent: true,
+        opacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false
+      });
+      material.userData.baseOpacity = opacity;
+      energyMaterials.push(material);
+      return material;
+    }
+
+    // 8. Disc construction
+    const discRig = new THREE.Group();
+    discRig.position.set(0, .15, 0);
+    scene.add(discRig);
+
+    const discTilt = new THREE.Group();
+    discTilt.rotation.set(NEUTRAL_TILT_X, NEUTRAL_TILT_Y, NEUTRAL_TILT_Z);
+    discRig.add(discTilt);
+
+    const disc = new THREE.Group();
+    discTilt.add(disc);
+
+    const outerShell = new THREE.Group();
+    const metallicRings = new THREE.Group();
+    const energyRings = new THREE.Group();
+    const innerMechanicalRings = new THREE.Group();
+    const centralCore = new THREE.Group();
+    const circuitDetails = new THREE.Group();
+    const emitterGroup = new THREE.Group();
+    const laserRays = new THREE.Group();
+    const emissionCrown = new THREE.Group();
+    const discParticles = new THREE.Group();
+    emissionCrown.add(emitterGroup, laserRays);
+    disc.add(outerShell, metallicRings, energyRings, innerMechanicalRings, centralCore, circuitDetails, emissionCrown, discParticles);
+
+    function orientCylinder(mesh) {
+      mesh.rotation.x = Math.PI / 2;
+      return mesh;
+    }
+
+    function registerSurface(mesh) {
+      mesh.castShadow = !isCompact;
+      mesh.receiveShadow = true;
+      raycastTargets.push(mesh);
+      return mesh;
+    }
+
+    function createMetalRing(radius, tube, material = metalMid, z = .13, arc = TAU) {
+      const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 12, Math.ceil(128 * arc / TAU), arc), material);
+      mesh.position.z = z;
+      mesh.castShadow = !isCompact;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    function createEnergyRing(radius, tube, intensity = 2.5, z = .158, arc = TAU) {
+      const mesh = new THREE.Mesh(
+        new THREE.TorusGeometry(radius, tube, 10, Math.ceil(144 * arc / TAU), arc),
+        createEnergyMaterial(intensity)
+      );
+      mesh.position.z = z;
+      return mesh;
+    }
+
+    function createArcPanel(innerRadius, outerRadius, startAngle, arcLength, material, z = .14) {
+      const steps = Math.max(5, Math.ceil(arcLength * 16));
+      const shape = new THREE.Shape();
+      for (let i = 0; i <= steps; i++) {
+        const angle = startAngle + arcLength * i / steps;
+        const x = Math.cos(angle) * outerRadius;
+        const y = Math.sin(angle) * outerRadius;
+        i === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y);
+      }
+      for (let i = steps; i >= 0; i--) {
+        const angle = startAngle + arcLength * i / steps;
+        shape.lineTo(Math.cos(angle) * innerRadius, Math.sin(angle) * innerRadius);
+      }
+      shape.closePath();
+      const geometry = new THREE.ExtrudeGeometry(shape, {
+        depth: .028,
+        bevelEnabled: true,
+        bevelSegments: 3,
+        bevelSize: .01,
+        bevelThickness: .007,
+        curveSegments: 2
+      });
+      geometry.translate(0, 0, z);
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.castShadow = !isCompact;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    function createSegmentedRing(options) {
+      const {
+        innerRadius,
+        outerRadius,
+        segments,
+        gap = .035,
+        material = metalMid,
+        z = .14,
+        offset = 0
+      } = options;
+      const group = new THREE.Group();
+      const segmentArc = TAU / segments - gap;
+      for (let i = 0; i < segments; i++) {
+        const angle = offset + i * TAU / segments + gap * .5;
+        group.add(createArcPanel(innerRadius, outerRadius, angle, segmentArc, material, z));
+      }
+      return group;
+    }
+
+    // Thick body and edge profile: the disc remains solid from oblique angles.
+    const shellBody = registerSurface(orientCylinder(new THREE.Mesh(
+      new THREE.CylinderGeometry(1.56, 1.56, .25, 128, 2, false),
+      metalDark
+    )));
+    outerShell.add(shellBody);
+
+    const frontPlate = registerSurface(orientCylinder(new THREE.Mesh(
+      new THREE.CylinderGeometry(1.43, 1.43, .27, 128),
+      metalBlack
+    )));
+    outerShell.add(frontPlate);
+
+    outerShell.add(
+      createMetalRing(1.525, .055, metalMid, .105),
+      createMetalRing(1.525, .055, metalMid, -.105),
+      createMetalRing(1.415, .025, metalMid, .147),
+      createMetalRing(1.415, .025, metalMid, -.147)
+    );
+
+    // Front armor, alternating segment widths and height for mechanical depth.
+    const outerPanels = createSegmentedRing({ innerRadius: 1.18, outerRadius: 1.39, segments: 18, gap: .055, material: metalMid, z: .145, offset: .025 });
+    const midPanels = createSegmentedRing({ innerRadius: .83, outerRadius: 1.115, segments: 12, gap: .075, material: metalDark, z: .158, offset: .12 });
+    metallicRings.add(outerPanels, midPanels);
+    raycastTargets.push(...outerPanels.children, ...midPanels.children);
+
+    const rearPanels = createSegmentedRing({ innerRadius: 1.16, outerRadius: 1.39, segments: 18, gap: .055, material: metalDark, z: .145, offset: .025 });
+    rearPanels.rotation.y = Math.PI;
+    metallicRings.add(rearPanels);
+
+    // Energy channels sit slightly above the armor so metal stays crisp under bloom.
+    const outerEnergy = createEnergyRing(1.485, .026, 2.55, .164);
+    const outerEnergyRear = createEnergyRing(1.485, .022, 1.55, -.164);
+    const primaryEnergy = createEnergyRing(1.155, .018, 2.25, .188);
+    const innerEnergy = createEnergyRing(.79, .016, 2.05, .2);
+    const coreEnergy = createEnergyRing(.37, .017, 2.7, .225);
+    energyRings.add(outerEnergy, outerEnergyRear, primaryEnergy, innerEnergy, coreEnergy);
+
+    // Four independently timed pulse rings make power distribution readable:
+    // the wave begins at the core, then crosses each mechanical layer in order.
+    const propagationRings = [];
+    [.38, .79, 1.155, 1.485].forEach((radius, index) => {
+      const material = createAdditiveMaterial(0);
+      const pulseRing = new THREE.Mesh(
+        new THREE.TorusGeometry(radius, .027 - index * .003, 8, 112),
+        material
+      );
+      pulseRing.position.z = .245;
+      pulseRing.visible = false;
+      pulseRing.userData.sequenceIndex = index;
+      propagationRings.push(pulseRing);
+      energyRings.add(pulseRing);
+    });
+
+    // Short broken channels make the energy path feel engineered rather than decorative.
+    const brokenEnergyRing = new THREE.Group();
+    for (let i = 0; i < 8; i++) {
+      const arc = .42 + (i % 3) * .055;
+      const segment = createEnergyRing(.97, .008, 1.65, .205, arc);
+      segment.rotation.z = i * TAU / 8 + .1;
+      brokenEnergyRing.add(segment);
+    }
+    energyRings.add(brokenEnergyRing);
+    counterRotors.push(brokenEnergyRing);
+
+    const rotorA = createSegmentedRing({ innerRadius: .57, outerRadius: .735, segments: 10, gap: .11, material: metalMid, z: .197, offset: .03 });
+    const rotorB = createSegmentedRing({ innerRadius: .405, outerRadius: .535, segments: 8, gap: .12, material: metalDark, z: .208, offset: .17 });
+    innerMechanicalRings.add(rotorA, rotorB);
+    mechanicalRotors.push(rotorA);
+    counterRotors.push(rotorB);
+    raycastTargets.push(...rotorA.children, ...rotorB.children);
+
+    // Central lens, nested metal iris, and layered additive glows.
+    const hubBase = registerSurface(orientCylinder(new THREE.Mesh(
+      new THREE.CylinderGeometry(.34, .37, .13, 64),
+      metalMid
+    )));
+    hubBase.position.z = .15;
+    centralCore.add(hubBase);
+
+    const coreLensMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0x061018,
+      emissive: energyColor.clone(),
+      emissiveIntensity: 2.3,
+      transmission: .25,
+      thickness: .22,
+      metalness: .35,
+      roughness: .08,
+      clearcoat: 1,
+      transparent: true,
+      opacity: .95
+    });
+    coreLensMaterial.userData.baseIntensity = 2.3;
+    energyMaterials.push(coreLensMaterial);
+    const coreLens = registerSurface(new THREE.Mesh(new THREE.SphereGeometry(.235, 48, 32), coreLensMaterial));
+    coreLens.scale.z = .3;
+    coreLens.position.z = .255;
+    centralCore.add(coreLens);
+
+    function createGlowTexture() {
+      const glowCanvas = document.createElement('canvas');
+      glowCanvas.width = glowCanvas.height = 128;
+      const context = glowCanvas.getContext('2d');
+      const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gradient.addColorStop(0, 'rgba(255,255,255,1)');
+      gradient.addColorStop(.16, 'rgba(255,255,255,.92)');
+      gradient.addColorStop(.42, 'rgba(255,255,255,.22)');
+      gradient.addColorStop(1, 'rgba(255,255,255,0)');
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(glowCanvas);
+    }
+
+    const glowTexture = createGlowTexture();
+    const coreGlowMaterial = new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: energyColor.clone(),
+      transparent: true,
+      opacity: .5,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false
+    });
+    energyMaterials.push(coreGlowMaterial);
+    const coreGlow = new THREE.Sprite(coreGlowMaterial);
+    coreGlow.position.z = .34;
+    coreGlow.scale.set(.92, .92, 1);
+    centralCore.add(coreGlow);
+
+    // Circuit traces use narrow geometry with raised junction pads.
+    function createCircuitDetails() {
+      const group = new THREE.Group();
+      const traceMaterial = createEnergyMaterial(1.35, .82);
+      const traceGeometry = new THREE.BoxGeometry(.34, .009, .012);
+      traceGeometry.translate(.17, 0, 0);
+      const junctionGeometry = new THREE.CylinderGeometry(.018, .018, .014, 12);
+      for (let i = 0; i < 24; i++) {
+        const angle = i * TAU / 24 + (i % 2) * .025;
+        const radius = i % 3 === 0 ? .84 : 1.2;
+        const trace = new THREE.Mesh(traceGeometry, traceMaterial);
+        trace.position.set(Math.cos(angle) * radius, Math.sin(angle) * radius, .222);
+        trace.rotation.z = angle + (i % 2 ? .1 : -.1);
+        trace.scale.x = .45 + (i % 4) * .12;
+        group.add(trace);
+
+        if (i % 2 === 0) {
+          const junction = orientCylinder(new THREE.Mesh(junctionGeometry, metalMid));
+          junction.position.set(
+            Math.cos(angle) * (radius + .15),
+            Math.sin(angle) * (radius + .15),
+            .224
+          );
+          group.add(junction);
+        }
+      }
+      return group;
+    }
+    circuitDetails.add(createCircuitDetails());
+
+    function createEnergyNode(angle, radius = 1.29, scale = 1) {
+      const group = new THREE.Group();
+      group.position.set(Math.cos(angle) * radius, Math.sin(angle) * radius, .2);
+      const collar = orientCylinder(new THREE.Mesh(new THREE.CylinderGeometry(.057 * scale, .066 * scale, .035, 20), metalMid));
+      const diodeMaterial = createEnergyMaterial(3.1);
+      const diode = new THREE.Mesh(new THREE.SphereGeometry(.032 * scale, 16, 12), diodeMaterial);
+      diode.scale.z = .55;
+      diode.position.z = .034;
+      group.add(collar, diode);
+      group.userData.diode = diode;
+      group.userData.diodeMaterial = diodeMaterial;
+      group.userData.activation = .08;
+      energyNodes.push(group);
+      emitterGroup.add(group);
+      return group;
+    }
+
+    // A precise radial crown reads as engineered energy rather than an explosion.
+    // At 50% every second emitter fires; at 100% the gaps are filled symmetrically.
+    const EMITTER_COUNT = 24;
+    const emitterAngles = Array.from(
+      { length: EMITTER_COUNT },
+      (_, index) => -Math.PI / 2 + index * TAU / EMITTER_COUNT
+    );
+    emitterAngles.forEach((angle, index) => createEnergyNode(angle, index % 3 === 0 ? 1.15 : 1));
+
+    // These compact motes bridge the final gap between the outer ring and each
+    // emitter, so charge visibly arrives before a corresponding laser can fire.
+    const channelPulses = [];
+    const channelPulseGeometry = new THREE.SphereGeometry(.028, 10, 8);
+    emitterAngles.forEach((angle, index) => {
+      const material = createAdditiveMaterial(0);
+      const pulse = new THREE.Mesh(channelPulseGeometry, material);
+      pulse.position.set(Math.cos(angle) * .38, Math.sin(angle) * .38, .27);
+      pulse.visible = false;
+      pulse.userData = { angle, sequenceIndex: index };
+      channelPulses.push(pulse);
+      energyRings.add(pulse);
+    });
+
+    function createLaserBeam(angle, index) {
+      const group = new THREE.Group();
+      const coreMaterial = createAdditiveMaterial(.96);
+      const haloMaterial = createAdditiveMaterial(.2);
+      const coreGeometry = new THREE.CylinderGeometry(.007 + index % 3 * .0015, .004, 1, 6, 1, true);
+      coreGeometry.translate(0, .5, 0);
+      const haloGeometry = new THREE.CylinderGeometry(.026 + index % 2 * .01, .012, 1, 8, 1, true);
+      haloGeometry.translate(0, .5, 0);
+      const core = new THREE.Mesh(coreGeometry, coreMaterial);
+      const halo = new THREE.Mesh(haloGeometry, haloMaterial);
+      core.renderOrder = 5;
+      halo.renderOrder = 4;
+      group.add(halo, core);
+      group.position.set(Math.cos(angle) * 1.48, Math.sin(angle) * 1.48, .1 + (index % 3) * .045);
+      group.rotation.z = angle - Math.PI / 2;
+      // Beams intentionally exceed the camera frustum so they read as continuous
+      // lasers, never as short disconnected rods around the disc.
+      const baseLength = 6.2 + (index % 5) * .55 + Math.sin(index * 2.4) * .35;
+      group.userData = {
+        angle,
+        baseLength,
+        pulseSpeed: 1.6 + (index % 4) * .48,
+        phase: index * TAU / EMITTER_COUNT,
+        // Alternating tiers preserve the 50% / 100% progression. Small threshold
+        // offsets make each six-ray group arrive on its own beat.
+        threshold: index % 2 === 0
+          ? .12 + ((index / 2) % 6) * .045
+          : .58 + (((index - 1) / 2) % 6) * .055,
+        response: 4.4 + (index % 5) * .72,
+        core,
+        halo,
+        coreOpacity: .76 + (index % 3) * .08
+      };
+      group.scale.y = .001;
+      laserRays.add(group);
+      return group;
+    }
+
+    const lasers = [];
+    for (let i = 0; i < EMITTER_COUNT; i++) {
+      lasers.push(createLaserBeam(emitterAngles[i], i));
+    }
+
+    const shockwaveMaterial = createAdditiveMaterial(0);
+    const shockwave = new THREE.Mesh(new THREE.TorusGeometry(1.47, .014, 8, 128), shockwaveMaterial);
+    shockwave.position.z = .22;
+    shockwave.visible = false;
+    disc.add(shockwave);
+
+    // Orbiting energy motes are updated in-place, with draw range scaled by state.
+    function createParticleField(count) {
+      const geometry = new THREE.BufferGeometry();
+      const positions = new Float32Array(count * 3);
+      const seeds = new Float32Array(count * 4);
+      for (let i = 0; i < count; i++) {
+        seeds[i * 4] = Math.random() * TAU;
+        seeds[i * 4 + 1] = .55 + Math.random() * 1.3;
+        seeds[i * 4 + 2] = .08 + Math.random() * .24;
+        seeds[i * 4 + 3] = .2 + Math.random() * .8;
+      }
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const material = new THREE.PointsMaterial({
+        color: energyColor.clone(),
+        size: isCompact ? .025 : .032,
+        transparent: true,
+        opacity: .7,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        sizeAttenuation: true,
+        toneMapped: false
+      });
+      energyMaterials.push(material);
+      const points = new THREE.Points(geometry, material);
+      points.userData = { count, seeds, positions };
+      return points;
+    }
+
+    const energyParticles = createParticleField(isCompact ? 90 : 170);
+    energyParticles.position.z = .26;
+    discParticles.add(energyParticles);
+
+    // 9. Environment
+    const environment = new THREE.Group();
+    scene.add(environment);
+
+    const floorMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0x000102,
+      metalness: 0,
+      roughness: 1,
+      clearcoat: 0,
+      clearcoatRoughness: 1,
+      envMapIntensity: 0,
+      transparent: true,
+      opacity: .96
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(28, 28), floorMaterial);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -1.62;
+    floor.receiveShadow = true;
+    environment.add(floor);
+
+    const grid = new THREE.GridHelper(24, 48, 0x155873, 0x0a2635);
+    grid.position.y = -1.608;
+    grid.position.z = -2;
+    grid.material.transparent = true;
+    grid.material.opacity = .2;
+    grid.material.depthWrite = false;
+    environment.add(grid);
+
+    const floorGlowMaterial = new THREE.MeshBasicMaterial({
+      map: glowTexture,
+      color: energyColor.clone(),
+      transparent: true,
+      opacity: .2,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false
+    });
+    energyMaterials.push(floorGlowMaterial);
+    const floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 3.3), floorGlowMaterial);
+    floorGlow.rotation.x = -Math.PI / 2;
+    floorGlow.position.set(0, -1.59, .1);
+    environment.add(floorGlow);
+
+    const backdrop = new THREE.Mesh(
+      new THREE.PlaneGeometry(22, 12),
+      new THREE.MeshBasicMaterial({ color: 0x02070d, fog: false })
+    );
+    backdrop.position.set(0, 1, -5.4);
+    environment.add(backdrop);
+
+    const backgroundStructures = new THREE.Group();
+    const structureMetal = new THREE.MeshStandardMaterial({
+      color: 0x071019,
+      metalness: .8,
+      roughness: .48,
+      envMapIntensity: .2
+    });
+    const structureGlow = createAdditiveMaterial(.12);
+    for (let i = -7; i <= 7; i++) {
+      if (Math.abs(i) < 2) continue;
+      const height = 2.3 + (Math.abs(i * 17) % 5) * .68;
+      const column = new THREE.Mesh(new THREE.BoxGeometry(.055, height, .08), structureMetal);
+      column.position.set(i * 1.05, .5 + height * .5, -4.75 - Math.abs(i) * .06);
+      backgroundStructures.add(column);
+      const slit = new THREE.Mesh(new THREE.PlaneGeometry(.014, height * .74), structureGlow);
+      slit.position.set(column.position.x, column.position.y, column.position.z + .046);
+      backgroundStructures.add(slit);
+    }
+    environment.add(backgroundStructures);
+
+    function createDustField(count) {
+      const geometry = new THREE.BufferGeometry();
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - .5) * 16;
+        positions[i * 3 + 1] = Math.random() * 7 - 2;
+        positions[i * 3 + 2] = Math.random() * 11 - 6;
+      }
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const material = new THREE.PointsMaterial({
+        color: 0x4ca4bc,
+        size: isCompact ? .014 : .02,
+        transparent: true,
+        opacity: .28,
+        depthWrite: false,
+        sizeAttenuation: true
+      });
+      return new THREE.Points(geometry, material);
+    }
+
+    const dust = createDustField(isCompact ? 220 : 520);
+    environment.add(dust);
+
+    // 10. Interaction
+    const raycaster = new THREE.Raycaster();
+    const pointerDown = new THREE.Vector2();
+    let pointerDownId = null;
+    let pointerTravel = 0;
+
+    function updateRayPointer(event) {
+      const rect = canvas.getBoundingClientRect();
+      rayPointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      rayPointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    function onPointerMove(event) {
+      const rect = canvas.getBoundingClientRect();
+      pointerTarget.x = THREE.MathUtils.clamp(((event.clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
+      pointerTarget.y = THREE.MathUtils.clamp(-(((event.clientY - rect.top) / rect.height) * 2 - 1), -1, 1);
+      if (pointerDownId === event.pointerId) {
+        pointerTravel += Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y);
+        pointerDown.set(event.clientX, event.clientY);
+      }
+    }
+
+    function onPointerDown(event) {
+      if (!event.isPrimary) return;
+      pointerDownId = event.pointerId;
+      pointerDown.set(event.clientX, event.clientY);
+      pointerTravel = 0;
+    }
+
+    function onPointerUp(event) {
+      if (event.pointerId !== pointerDownId) return;
+      pointerDownId = null;
+      if (pointerTravel > 9) return;
+      updateRayPointer(event);
+      raycaster.setFromCamera(rayPointer, camera);
+      if (raycaster.intersectObjects(raycastTargets, false).length) cycleEnergyState();
+    }
+
+    canvas.addEventListener('pointermove', onPointerMove, { passive: true });
+    canvas.addEventListener('pointerdown', onPointerDown, { passive: true });
+    canvas.addEventListener('pointerup', onPointerUp, { passive: true });
+    canvas.addEventListener('pointercancel', () => { pointerDownId = null; });
+    canvas.addEventListener('pointerleave', () => pointerTarget.set(0, 0));
+
+    addEventListener('keydown', (event) => {
+      if (event.repeat) return;
+      if (event.key.toLowerCase() === 'c') cyclePalette();
+      if (event.key.toLowerCase() === 'r') resetView();
+    });
+
+    // 11. State machine
+    function setEnergyPhase(phase) {
+      if (canvas.dataset.energyPhase !== phase) canvas.dataset.energyPhase = phase;
+    }
+
+    function cycleEnergyState() {
+      if (transitionLocked) return;
+      if (stateIndex === 0) startChargeSequence();
+      else if (stateIndex === 1) releaseOverdrive();
+      else if (stateIndex === 2) returnToIdle();
+    }
+
+    function startChargeSequence() {
+      transitionLocked = true;
+      returningToIdle = false;
+      stateIndex = 1;
+      chargeElapsed = 0;
+      releaseElapsed = 1;
+      coreCompression = 0;
+      mechanicalActivation = 0;
+      energyTravelProgress = 0;
+      releasePulse = 0;
+      particleBurst = 0;
+      currentLaserPower = 0;
+      stateNameEl.textContent = 'CHARGING';
+      setEnergyPhase('core-contraction');
+      showNotice('Core // Charging');
+    }
+
+    function releaseOverdrive() {
+      transitionLocked = true;
+      stateIndex = 2;
+      chargeElapsed = 0;
+      releaseElapsed = 0;
+      coreCompression = 0;
+      currentLaserPower = Math.max(currentLaserPower, .5);
+      shockwaveProgress = 0;
+      shockwave.visible = true;
+      stateNameEl.textContent = 'OVERDRIVE';
+      setEnergyPhase('energy-release');
+      showNotice('Energy // Released');
+    }
+
+    function returnToIdle() {
+      transitionLocked = true;
+      returningToIdle = true;
+      returnElapsed = 0;
+      stateIndex = 0;
+      releaseElapsed = 1;
+      releasePulse = 0;
+      particleBurst = 0;
+      mechanicalActivation = 0;
+      energyTravelProgress = 0;
+      stateNameEl.textContent = 'IDLE';
+      setEnergyPhase('returning-idle');
+      showNotice('Energy // Dormant');
+    }
+
+    function cyclePalette() {
+      paletteIndex = (paletteIndex + 1) % palettes.length;
+      const palette = palettes[paletteIndex];
+      targetEnergyColor.copy(palette.color);
+      colorNameEl.textContent = palette.name;
+      updateCssPalette(palette.color);
+      showNotice(`Spectrum // ${palette.name}`);
+    }
+
+    function updateCssPalette(color) {
+      const display = color.clone().convertLinearToSRGB();
+      const r = Math.round(display.r * 255);
+      const g = Math.round(display.g * 255);
+      const b = Math.round(display.b * 255);
+      document.documentElement.style.setProperty('--energy', `rgb(${r}, ${g}, ${b})`);
+      document.documentElement.style.setProperty('--energy-rgb', `${r}, ${g}, ${b}`);
+    }
+
+    function showNotice(message) {
+      noticeEl.textContent = message;
+      noticeEl.classList.add('visible');
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => noticeEl.classList.remove('visible'), 1350);
+    }
+
+    function resetView() {
+      resetRequested = true;
+      pointerTarget.set(0, 0);
+      showNotice('View // Recalibrating');
+    }
+
+    // 12. Animation
+    const clock = new THREE.Clock();
+    const cameraParallax = new THREE.Vector3();
+    const lastCameraOffset = new THREE.Vector3();
+
+    function damp(value, target, smoothing, delta) {
+      return THREE.MathUtils.damp(value, target, smoothing, delta);
+    }
+
+    function clamp01(value) {
+      return THREE.MathUtils.clamp(value, 0, 1);
+    }
+
+    function easeInCubic(value) {
+      return value * value * value;
+    }
+
+    function easeOutCubic(value) {
+      return 1 - Math.pow(1 - value, 3);
+    }
+
+    function easeInOutCubic(value) {
+      return value < .5 ? 4 * value * value * value : 1 - Math.pow(-2 * value + 2, 3) / 2;
+    }
+
+    function easeInOutSine(value) {
+      return -(Math.cos(Math.PI * value) - 1) / 2;
+    }
+
+    function easeOutExpo(value) {
+      return value === 1 ? 1 : 1 - Math.pow(2, -10 * value);
+    }
+
+    function updateChargeSequence(delta) {
+      if (returningToIdle) {
+        returnElapsed += delta;
+        coreCompression = damp(coreCompression, 0, 6, delta);
+        if (returnElapsed >= .82) {
+          returningToIdle = false;
+          transitionLocked = false;
+          setEnergyPhase('idle');
+        }
+      }
+
+      if (stateIndex === 1) {
+        chargeElapsed += delta;
+        if (chargeElapsed < CHARGE_SEQUENCE_DURATION) {
+          if (chargeElapsed < .16) setEnergyPhase('core-contraction');
+          else if (chargeElapsed < .34) setEnergyPhase('mechanical-activation');
+          else setEnergyPhase('energy-travel');
+          const contractionProgress = clamp01(chargeElapsed / .16);
+          coreCompression = chargeElapsed < .16 ? easeInCubic(contractionProgress) : .92;
+          mechanicalActivation = easeOutCubic(clamp01((chargeElapsed - .12) / .34));
+          energyTravelProgress = easeInOutSine(clamp01((chargeElapsed - .34) / .44));
+        } else {
+          coreCompression = damp(coreCompression, 0, 7, delta);
+          mechanicalActivation = 1;
+          energyTravelProgress = 1;
+          transitionLocked = false;
+          setEnergyPhase('charged-50');
+        }
+      } else if (stateIndex === 2 && transitionLocked && !returningToIdle) {
+        chargeElapsed += delta;
+        if (chargeElapsed >= OVERDRIVE_TRANSITION_DURATION) transitionLocked = false;
+      }
+
+      if (releaseElapsed < .72) {
+        releaseElapsed += delta;
+        const rise = easeOutExpo(clamp01(releaseElapsed / .085));
+        const fall = 1 - easeInOutCubic(clamp01((releaseElapsed - .085) / .42));
+        releasePulse = releaseElapsed < .085 ? rise : Math.max(0, fall);
+        particleBurst = 1 - easeOutCubic(clamp01(releaseElapsed / .58));
+      } else {
+        releasePulse = 0;
+        particleBurst = 0;
+      }
+    }
+
+    function updatePropagationEffects(delta) {
+      const isCharging = stateIndex === 1 && transitionLocked;
+
+      propagationRings.forEach((ring, index) => {
+        const localProgress = clamp01((energyTravelProgress - index * .18) / .46);
+        const opacity = isCharging ? Math.sin(localProgress * Math.PI) * (.55 + index * .08) : 0;
+        ring.material.opacity = opacity;
+        ring.visible = opacity > .012;
+        ring.scale.setScalar(1 + Math.sin(localProgress * Math.PI) * .018);
+      });
+
+      channelPulses.forEach((pulse, index) => {
+        const start = .48 + index * .025;
+        const localProgress = clamp01((energyTravelProgress - start) / .42);
+        const radius = .38 + localProgress * .94;
+        pulse.position.x = Math.cos(pulse.userData.angle) * radius;
+        pulse.position.y = Math.sin(pulse.userData.angle) * radius;
+        pulse.material.opacity = isCharging ? Math.sin(localProgress * Math.PI) * .82 : 0;
+        pulse.visible = pulse.material.opacity > .012;
+        pulse.scale.setScalar(.72 + Math.sin(localProgress * Math.PI) * .68);
+      });
+
+      energyNodes.forEach((node, index) => {
+        let targetActivation = .08;
+        if (stateIndex === 1) {
+          const start = .55 + index * .035;
+          targetActivation = THREE.MathUtils.smoothstep(energyTravelProgress, start, Math.min(1, start + .16));
+        } else if (stateIndex === 2) {
+          targetActivation = 1;
+        }
+        node.userData.activation = damp(node.userData.activation, targetActivation, stateIndex === 1 ? 11 : 4.5, delta);
+      });
+    }
+
+    function updatePalette(delta) {
+      energyColor.lerp(targetEnergyColor, 1 - Math.exp(-delta * 4.4));
+      energyMaterials.forEach((material) => {
+        if (material.emissive) material.emissive.copy(energyColor);
+        if (material.color && !material.emissive) material.color.copy(energyColor);
+      });
+      energyLight.color.copy(energyColor);
+      floorEnergyLight.color.copy(energyColor);
+    }
+
+    function updateEnergyParticles(time) {
+      const { count, seeds, positions } = energyParticles.userData;
+      const visibleCount = Math.floor(count * (.22 + currentParticlePower * .78));
+      energyParticles.geometry.setDrawRange(0, visibleCount);
+      for (let i = 0; i < visibleCount; i++) {
+        const seedIndex = i * 4;
+        const angle = seeds[seedIndex] + time * seeds[seedIndex + 2] * (1 + currentSpeed * .7);
+        let radius = seeds[seedIndex + 1] + Math.sin(time * .9 + i) * .045;
+        if (stateIndex === 1) {
+          // The initial compression pulls motes inward; the mechanical phase then
+          // keeps them in a tighter, faster orbit while channels distribute power.
+          radius *= 1 - coreCompression * .3 - mechanicalActivation * .08 + energyTravelProgress * .06;
+        } else if (stateIndex === 2) {
+          radius += particleBurst * seeds[seedIndex + 3] * .62;
+          radius += Math.max(0, Math.sin(time * 2.2 + i * .37)) * .045;
+        }
+        positions[i * 3] = Math.cos(angle) * radius;
+        positions[i * 3 + 1] = Math.sin(angle) * radius;
+        positions[i * 3 + 2] = Math.sin(time * seeds[seedIndex + 3] + i * .7) * (.08 + particleBurst * .12);
+      }
+      energyParticles.geometry.attributes.position.needsUpdate = true;
+      energyParticles.material.opacity = .25 + currentParticlePower * .62;
+    }
+
+    function updateLasers(time, delta) {
+      lasers.forEach((laser, index) => {
+        const data = laser.userData;
+        const activation = THREE.MathUtils.smoothstep(currentLaserPower, data.threshold, Math.min(1, data.threshold + .28));
+        const pulse = .72 + Math.sin(time * data.pulseSpeed + data.phase) * .22 + Math.sin(time * .61 + index) * .06;
+        const targetLength = data.baseLength * Math.max(.001, activation) * pulse;
+        laser.scale.y = damp(laser.scale.y, targetLength, data.response, delta);
+        data.core.material.opacity = activation * data.coreOpacity * (.78 + pulse * .16);
+        data.halo.material.opacity = activation * .2 * pulse;
+        laser.visible = laser.scale.y > .006;
+      });
+    }
+
+    function updateShockwave(delta) {
+      if (shockwaveProgress >= 1) {
+        shockwave.visible = false;
+        return;
+      }
+      shockwaveProgress += delta * 1.25;
+      const eased = 1 - Math.pow(1 - Math.min(shockwaveProgress, 1), 3);
+      const scale = 1 + eased * .65;
+      shockwave.scale.setScalar(scale);
+      shockwave.material.opacity = Math.sin(Math.min(shockwaveProgress, 1) * Math.PI) * .24;
+    }
+
+    function animate() {
+      frameId = requestAnimationFrame(animate);
+      if (isPageHidden) return;
+
+      const delta = Math.min(clock.getDelta(), .05);
+      const time = clock.elapsedTime;
+      updateChargeSequence(delta);
+      const profile = stateProfiles[stateIndex];
+      const motionScale = reduceMotion ? .32 : 1;
+
+      // Remove the previous frame's visual-only camera offset before OrbitControls
+      // calculates its orbit, preventing pointer parallax and shake from drifting.
+      camera.position.sub(lastCameraOffset);
+      lastCameraOffset.set(0, 0, 0);
+
+      currentEnergy = damp(currentEnergy, profile.energy, 4.7, delta);
+      currentSpeed = damp(currentSpeed, profile.speed, 4.2, delta);
+      const targetLaserPower = stateIndex === 1 && transitionLocked ? 0 : profile.lasers;
+      currentLaserPower = damp(currentLaserPower, targetLaserPower, 5.2, delta);
+      currentParticlePower = damp(currentParticlePower, profile.particles, 4.3, delta);
+      bloomPass.strength = damp(bloomPass.strength, profile.bloom + releasePulse * .18, 4.5, delta);
+      energyLight.intensity = damp(energyLight.intensity, profile.light + releasePulse * .75, 4.8, delta);
+      floorEnergyLight.intensity = .35 + currentEnergy * 1.35 + releasePulse * .75;
+
+      pointer.lerp(pointerTarget, 1 - Math.exp(-delta * 2.25));
+      discRig.position.y = .15 + Math.sin(time * .68) * .075 * motionScale;
+      discRig.position.x = pointer.x * .055 * motionScale;
+      discTilt.rotation.x = damp(discTilt.rotation.x, NEUTRAL_TILT_X - pointer.y * .1 * motionScale, 2.8, delta);
+      discTilt.rotation.y = damp(discTilt.rotation.y, NEUTRAL_TILT_Y + pointer.x * .13 * motionScale, 2.8, delta);
+      discTilt.rotation.z = damp(discTilt.rotation.z, NEUTRAL_TILT_Z - pointer.x * .02 * motionScale, 2.8, delta);
+
+      // The armored shell barely moves; the perceived power comes from nested,
+      // counter-rotating mechanisms with a small staged offset during charging.
+      disc.rotation.z += delta * .0035 * motionScale;
+      mechanicalRotors.forEach((rotor, index) => {
+        const phaseOffset = mechanicalActivation * (.72 + index * .11);
+        rotor.rotation.z += delta * (currentSpeed * (.13 + index * .045) + phaseOffset) * motionScale;
+      });
+      counterRotors.forEach((rotor, index) => {
+        const phaseOffset = mechanicalActivation * (.54 + index * .09);
+        rotor.rotation.z -= delta * (currentSpeed * (.1 + index * .04) + phaseOffset) * motionScale;
+      });
+
+      const crownTargetVelocity = stateIndex === 2
+        ? .3
+        : stateIndex === 1 && !transitionLocked ? .14 : 0;
+      emissionCrownVelocity = damp(emissionCrownVelocity, crownTargetVelocity, 2.6, delta);
+      emissionCrown.rotation.z += delta * emissionCrownVelocity * (reduceMotion ? .35 : 1);
+      if (crownTargetVelocity === 0) {
+        const alignmentStep = TAU / EMITTER_COUNT;
+        const alignedRotation = Math.round(emissionCrown.rotation.z / alignmentStep) * alignmentStep;
+        emissionCrown.rotation.z = damp(emissionCrown.rotation.z, alignedRotation, 2.3, delta);
+      }
+
+      const slowPulse = .86 + Math.sin(time * 1.72) * .14;
+      energyMaterials.forEach((material, index) => {
+        if (material.emissiveIntensity !== undefined && material.userData.baseIntensity) {
+          material.emissiveIntensity = material.userData.baseIntensity * (.46 + currentEnergy * .26) * (slowPulse + Math.sin(time * 2.7 + index) * .035);
+        }
+      });
+      energyNodes.forEach((node, index) => {
+        const activation = node.userData.activation;
+        const pulse = 1 + Math.sin(time * (2.1 + currentSpeed) + index * .8) * (.025 + activation * .075);
+        node.userData.diode.scale.set(pulse, pulse, .55);
+        node.userData.diodeMaterial.emissiveIntensity = node.userData.diodeMaterial.userData.baseIntensity
+          * (.2 + activation * .96)
+          * (.9 + Math.sin(time * 3.2 + index) * .08);
+      });
+
+      const coreIdlePulse = 1 + Math.sin(time * (1.8 + currentSpeed)) * (.018 + currentEnergy * .035);
+      const coreScale = coreIdlePulse * (1 - coreCompression * .14 + releasePulse * .15);
+      coreLens.scale.set(coreScale, coreScale, .3 * (1 - coreCompression * .08 + releasePulse * .08));
+      coreLensMaterial.emissiveIntensity *= Math.max(.24, 1 - coreCompression * .7 + releasePulse * .72);
+      coreGlow.material.opacity = (.25 + currentEnergy * .36 + Math.sin(time * 2.2) * .035)
+        * (1 - coreCompression * .72) + releasePulse * .28;
+      coreGlow.scale.setScalar((.78 + currentEnergy * .42 + Math.sin(time * 1.9) * .025)
+        * (1 - coreCompression * .18 + releasePulse * .26));
+      floorGlow.material.opacity = .07 + currentEnergy * .25 + releasePulse * .12;
+      floorGlow.scale.set(1 + currentEnergy * .18, 1 + currentEnergy * .08, 1);
+
+      updatePropagationEffects(delta);
+      updateLasers(time, delta * (reduceMotion ? .5 : 1));
+      updateEnergyParticles(time * (reduceMotion ? .55 : 1));
+      updateShockwave(delta * (reduceMotion ? .5 : 1));
+      updatePalette(delta);
+
+      dust.rotation.y = pointer.x * .012 + time * .0025 * motionScale;
+      dust.position.x = pointer.x * -.14 * motionScale;
+      backgroundStructures.position.x = pointer.x * -.08 * motionScale;
+      grid.position.x = pointer.x * .09 * motionScale;
+
+      if (releasePulse > 0 && !reduceMotion) {
+        const shake = releasePulse * .008;
+        cameraParallax.set(
+          pointer.x * .065 + Math.sin(time * 31) * shake,
+          pointer.y * .035 + Math.cos(time * 27) * shake,
+          -coreCompression * .085
+        );
+      } else {
+        cameraParallax.set(pointer.x * .065, pointer.y * .035, -coreCompression * .085).multiplyScalar(motionScale);
+      }
+
+      if (resetRequested) {
+        camera.position.lerp(neutralCameraPosition, 1 - Math.exp(-delta * 3));
+        controls.target.lerp(neutralTarget, 1 - Math.exp(-delta * 3));
+        if (camera.position.distanceTo(neutralCameraPosition) < .015 && controls.target.distanceTo(neutralTarget) < .005) {
+          camera.position.copy(neutralCameraPosition);
+          controls.target.copy(neutralTarget);
+          resetRequested = false;
+        }
+      } else if (pointerDownId === null) {
+        controls.target.x = damp(controls.target.x, neutralTarget.x + pointer.x * .04 * motionScale, 1.8, delta);
+        controls.target.y = damp(controls.target.y, neutralTarget.y + pointer.y * .025 * motionScale, 1.8, delta);
+      }
+
+      controls.update();
+      camera.position.add(cameraParallax);
+      lastCameraOffset.copy(cameraParallax);
+      energyValueEl.textContent = `${Math.round(currentEnergy * 100)}%`;
+      meterFillEl.style.width = `${currentEnergy * 100}%`;
+      composer.render();
+    }
+
+    // 13. Resize and visibility handling
+    function onResize() {
+      viewportWidth = innerWidth;
+      viewportHeight = innerHeight;
+      camera.aspect = viewportWidth / viewportHeight;
+      camera.fov = viewportWidth < 720 ? 48 : 42;
+      camera.updateProjectionMatrix();
+      renderer.setSize(viewportWidth, viewportHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, isCompact ? 1.45 : 1.85));
+      composer.setSize(viewportWidth, viewportHeight);
+    }
+
+    addEventListener('resize', onResize, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      isPageHidden = document.hidden;
+      if (!isPageHidden) clock.getDelta();
+    });
+
+    // 14. Cleanup
+    addEventListener('beforeunload', () => {
+      cancelAnimationFrame(frameId);
+      controls.dispose();
+      composer.dispose();
+      renderer.dispose();
+      glowTexture.dispose();
+      environmentTexture.dispose();
+    });
+
+    updateCssPalette(energyColor);
+    setEnergyPhase('idle');
+    onResize();
+    animate();
+    requestAnimationFrame(() => loadingEl.classList.add('hidden'));
+  </script>
+</body>
+</html>
